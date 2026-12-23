@@ -1,0 +1,151 @@
+package dev.imranishaq.commerce.bootstrap
+
+import dev.imranishaq.commerce.core.database.CommerceDatabase
+import dev.imranishaq.commerce.core.database.DriverFactory
+import dev.imranishaq.commerce.core.database.createDatabase
+import dev.imranishaq.commerce.core.model.OrderId
+import dev.imranishaq.commerce.core.model.ProductId
+import dev.imranishaq.commerce.core.navigation.AppRoute
+import dev.imranishaq.commerce.core.navigation.GuardDecision
+import dev.imranishaq.commerce.core.navigation.PendingRoute
+import dev.imranishaq.commerce.core.navigation.guard
+import dev.imranishaq.commerce.core.navigation.parseDeepLink
+import dev.imranishaq.commerce.core.network.HttpClientHolder
+import dev.imranishaq.commerce.core.security.EpochClock
+import dev.imranishaq.commerce.core.security.SecureTokenStore
+import dev.imranishaq.commerce.core.security.SessionController
+import dev.imranishaq.commerce.core.security.SessionState
+import dev.imranishaq.commerce.feature.auth.domain.LoginUseCase
+import dev.imranishaq.commerce.feature.auth.domain.LogoutUseCase
+import dev.imranishaq.commerce.feature.auth.domain.RestoreSessionUseCase
+import dev.imranishaq.commerce.feature.auth.domain.SignupUseCase
+import dev.imranishaq.commerce.feature.auth.presenter.LoginStore
+import dev.imranishaq.commerce.feature.auth.presenter.SignupStore
+import dev.imranishaq.commerce.feature.cart.domain.AddToCartUseCase
+import dev.imranishaq.commerce.feature.cart.domain.ChangeCartQuantityUseCase
+import dev.imranishaq.commerce.feature.cart.domain.LoadCartUseCase
+import dev.imranishaq.commerce.feature.cart.presenter.CartStore
+import dev.imranishaq.commerce.feature.catalog.domain.LoadCatalogPageUseCase
+import dev.imranishaq.commerce.feature.catalog.domain.LoadProductUseCase
+import dev.imranishaq.commerce.feature.catalog.presenter.CatalogStore
+import dev.imranishaq.commerce.feature.catalog.presenter.ProductDetailsStore
+import dev.imranishaq.commerce.feature.checkout.domain.LoadCheckoutAvailabilityUseCase
+import dev.imranishaq.commerce.feature.checkout.domain.PlaceOrderUseCase
+import dev.imranishaq.commerce.feature.checkout.presenter.CheckoutStore
+import dev.imranishaq.commerce.feature.orders.domain.LoadOrderUseCase
+import dev.imranishaq.commerce.feature.orders.domain.LoadOrdersUseCase
+import dev.imranishaq.commerce.feature.orders.presenter.OrderDetailsStore
+import dev.imranishaq.commerce.feature.orders.presenter.OrdersStore
+import dev.imranishaq.commerce.feature.profile.domain.LoadProfileUseCase
+import dev.imranishaq.commerce.feature.profile.domain.LogoutProfileUseCase
+import dev.imranishaq.commerce.feature.profile.domain.UpdateProfileNameUseCase
+import dev.imranishaq.commerce.feature.profile.presenter.ProfileStore
+import dev.imranishaq.commerce.feature.wishlist.domain.LoadWishlistUseCase
+import dev.imranishaq.commerce.feature.wishlist.domain.ToggleWishlistUseCase
+import dev.imranishaq.commerce.feature.wishlist.presenter.WishlistStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.koin.mp.KoinPlatform
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+
+expect class BootstrapConfig
+
+object CommerceBootstrap {
+    private var started = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val pending = PendingRoute()
+
+    fun start(config: BootstrapConfig) {
+        if (started) return
+        startKoin { modules(bootstrapModule(config)) }
+        started = true
+        scope.launch {
+            try {
+                koin().get<RestoreSessionUseCase>().invoke()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // The shell must leave Restoring even if restore fails after the token read.
+            }
+            koin().get<SessionController>().finishRestore()
+        }
+    }
+
+    fun session(): StateFlow<SessionState> = koin().get<SessionController>().state
+
+    fun parse(link: String): AppRoute = parseDeepLink(link)
+
+    fun guardRoute(route: AppRoute): GuardDecision = guard(route, session().value)
+
+    fun rememberPending(route: AppRoute) = pending.remember(route)
+
+    fun consumePending(): AppRoute? = pending.consume()
+
+    fun loginStore(): LoginStore = LoginStore(koin().get())
+    fun signupStore(): SignupStore = SignupStore(koin().get())
+    fun catalogStore(): CatalogStore = CatalogStore(koin().get())
+    fun productStore(id: String): ProductDetailsStore = ProductDetailsStore(ProductId(id), koin().get())
+    fun cartStore(): CartStore = CartStore(koin().get(), koin().get(), koin().get())
+    fun wishlistStore(): WishlistStore = WishlistStore(koin().get(), koin().get())
+    fun checkoutStore(): CheckoutStore = CheckoutStore(koin().get(), koin().get())
+    fun ordersStore(): OrdersStore = OrdersStore(koin().get())
+    fun orderStore(id: String): OrderDetailsStore = OrderDetailsStore(OrderId(id), koin().get())
+    fun profileStore(): ProfileStore = ProfileStore(koin().get(), koin().get(), koin().get())
+
+    fun close() {
+        if (!started) return
+        KoinPlatform.getKoin().get<HttpClientHolder>().close()
+        stopKoin()
+        started = false
+    }
+}
+
+internal expect fun platformDriverFactory(config: BootstrapConfig): DriverFactory
+
+internal expect fun platformTokenStore(config: BootstrapConfig): SecureTokenStore
+
+@OptIn(ExperimentalTime::class)
+private fun bootstrapModule(config: BootstrapConfig) = module {
+    single { HttpClientHolder() }
+    single<CommerceDatabase> { createDatabase(platformDriverFactory(config)) }
+    single<SecureTokenStore> { platformTokenStore(config) }
+    single<EpochClock> { EpochClock { Clock.System.now().epochSeconds } }
+    single { SessionController(get(), get<EpochClock>()::nowEpochSeconds) }
+    includes(
+        dev.imranishaq.commerce.feature.auth.data.authDataModule(),
+        dev.imranishaq.commerce.feature.catalog.data.catalogDataModule(),
+        dev.imranishaq.commerce.feature.cart.data.cartDataModule(),
+        dev.imranishaq.commerce.feature.wishlist.data.wishlistDataModule(),
+        dev.imranishaq.commerce.feature.checkout.data.checkoutDataModule(),
+        dev.imranishaq.commerce.feature.orders.data.ordersDataModule(),
+        dev.imranishaq.commerce.feature.profile.data.profileDataModule(),
+    )
+    factory { LoginUseCase(get()) }
+    factory { SignupUseCase(get()) }
+    factory { LogoutUseCase(get()) }
+    factory { RestoreSessionUseCase(get()) }
+    factory { LoadCatalogPageUseCase(get()) }
+    factory { LoadProductUseCase(get()) }
+    factory { LoadCartUseCase(get()) }
+    factory { AddToCartUseCase(get()) }
+    factory { ChangeCartQuantityUseCase(get()) }
+    factory { LoadWishlistUseCase(get()) }
+    factory { ToggleWishlistUseCase(get()) }
+    factory { LoadCheckoutAvailabilityUseCase(get()) }
+    factory { PlaceOrderUseCase(get()) }
+    factory { LoadOrdersUseCase(get()) }
+    factory { LoadOrderUseCase(get()) }
+    factory { LoadProfileUseCase(get()) }
+    factory { UpdateProfileNameUseCase(get()) }
+    factory { LogoutProfileUseCase { get<LogoutUseCase>().invoke() } }
+}
+
+private fun koin() = KoinPlatform.getKoin()

@@ -1,0 +1,113 @@
+CREATE TABLE CatalogProduct (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    priceMinor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    savedAtEpochSeconds INTEGER NOT NULL
+);
+
+CREATE TABLE CartLine (
+    productId TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    priceMinor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    quantity INTEGER NOT NULL
+);
+
+CREATE TABLE WishlistItem (
+    productId TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    priceMinor INTEGER NOT NULL,
+    currency TEXT NOT NULL
+);
+
+CREATE TABLE PlacedOrder (
+    id TEXT NOT NULL PRIMARY KEY,
+    totalMinor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    placedAtEpochSeconds INTEGER NOT NULL
+);
+
+CREATE TABLE OrderLine (
+    orderId TEXT NOT NULL,
+    productId TEXT NOT NULL,
+    title TEXT NOT NULL,
+    priceMinor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    quantity INTEGER NOT NULL,
+    PRIMARY KEY (orderId, productId)
+);
+
+CREATE TABLE ProfileRow (
+    id INTEGER NOT NULL PRIMARY KEY,
+    userId TEXT NOT NULL,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL
+);
+
+selectCatalog:
+SELECT * FROM CatalogProduct ORDER BY title;
+
+upsertCatalog:
+INSERT OR REPLACE INTO CatalogProduct(id, title, description, priceMinor, currency, savedAtEpochSeconds)
+VALUES (?, ?, ?, ?, ?, ?);
+
+clearCatalog:
+DELETE FROM CatalogProduct;
+
+selectCart:
+SELECT * FROM CartLine ORDER BY title;
+
+upsertCart:
+INSERT OR REPLACE INTO CartLine(productId, title, priceMinor, currency, quantity)
+VALUES (?, ?, ?, ?, ?);
+
+deleteCartLine:
+DELETE FROM CartLine WHERE productId = ?;
+
+clearCart:
+DELETE FROM CartLine;
+
+selectWishlist:
+SELECT * FROM WishlistItem ORDER BY title;
+
+upsertWishlist:
+INSERT OR REPLACE INTO WishlistItem(productId, title, priceMinor, currency)
+VALUES (?, ?, ?, ?);
+
+deleteWishlist:
+DELETE FROM WishlistItem WHERE productId = ?;
+
+clearWishlist:
+DELETE FROM WishlistItem;
+
+selectOrders:
+SELECT * FROM PlacedOrder ORDER BY placedAtEpochSeconds DESC;
+
+selectOrder:
+SELECT * FROM PlacedOrder WHERE id = ?;
+
+selectOrderLines:
+SELECT * FROM OrderLine WHERE orderId = ?;
+
+insertOrder:
+INSERT INTO PlacedOrder(id, totalMinor, currency, placedAtEpochSeconds)
+VALUES (?, ?, ?, ?);
+
+insertOrderLine:
+INSERT INTO OrderLine(orderId, productId, title, priceMinor, currency, quantity)
+VALUES (?, ?, ?, ?, ?, ?);
+
+clearOrders:
+DELETE FROM PlacedOrder;
+
+clearOrderLines:
+DELETE FROM OrderLine;
+
+selectProfile:
+SELECT * FROM ProfileRow WHERE id = 1;
+
+upsertProfile:
+INSERT OR REPLACE INTO ProfileRow(id, userId, name, email)
+VALUES (1, ?, ?, ?);
