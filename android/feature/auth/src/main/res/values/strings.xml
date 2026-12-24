@@ -1,0 +1,16 @@
+<resources>
+    <string name="login_title">Welcome back</string>
+    <string name="login_subtitle">Sign in to pick up where you left off.</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_switch">New here?</string>
+    <string name="login_switch_action">Create an account</string>
+    <string name="signup_title">Create your account</string>
+    <string name="signup_subtitle">Save favorites and keep track of your orders.</string>
+    <string name="signup_submit">Create account</string>
+    <string name="signup_switch">Already have an account?</string>
+    <string name="signup_switch_action">Sign in</string>
+    <string name="field_name">Full name</string>
+    <string name="field_email">Email</string>
+    <string name="field_password">Password</string>
+    <string name="fixture_note">Demo fixture: any valid email and a password of 8 or more characters works. No real account is created.</string>
+</resources>

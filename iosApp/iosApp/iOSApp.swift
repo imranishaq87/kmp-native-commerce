@@ -1,5 +1,5 @@
-import SwiftUI
 import CommerceKit
+import SwiftUI
 
 @main
 struct iOSApp: App {
@@ -10,14 +10,8 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .onOpenURL { url in
-                    DeepLinkBox.shared.url = url.absoluteString
-                }
+                .tint(.accent)
+                .onOpenURL { CommerceBootstrap.shared.openLink(link: $0.absoluteString) }
         }
     }
-}
-
-final class DeepLinkBox: ObservableObject {
-    static let shared = DeepLinkBox()
-    @Published var url: String?
 }

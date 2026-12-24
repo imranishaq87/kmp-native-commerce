@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="400dp" android:height="500dp" android:viewportWidth="400" android:viewportHeight="500">
+    <path android:fillColor="#DCD8D0" android:fillAlpha="1.0" android:pathData="M0,0H400V500H0z" />
+    <path android:fillColor="#000000" android:fillAlpha="0.05" android:pathData="M0,372H400V500H0z" />
+    <path android:fillColor="#000000" android:fillAlpha="0.13" android:pathData="M72,402a128,15 0 1,0 256,0a128,15 0 1,0 -256,0z" />
+    <path android:strokeColor="#2E3136" android:strokeAlpha="1.0" android:strokeWidth="14" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M150,214C146,92 254,92 250,214" />
+    <path android:fillColor="#000000" android:fillAlpha="0.12" android:pathData="M243,150C248,170 250,190 250,214H257V196z" />
+    <path android:fillColor="#2E3136" android:fillAlpha="1.0" android:pathData="M100,206H300L318,388C319,396 312,402 304,402H96C88,402 81,396 82,388z" />
+    <path android:fillColor="#000000" android:fillAlpha="0.09" android:pathData="M268,206H300L318,388C319,396 312,402 304,402H268C284,398 282,386 280,376z" />
+    <path android:strokeColor="#000000" android:strokeAlpha="0.2" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M104,224H296" />
+    <path android:strokeColor="#000000" android:strokeAlpha="0.25" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M142,206V246M154,206V246M246,206V246M258,206V246" />
+    <path android:strokeColor="#000000" android:strokeAlpha="0.08" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M130,262C126,310 122,350 122,384" />
+    <path android:fillColor="#C4694A" android:fillAlpha="1.0" android:pathData="M166,312a34,34 0 1,0 68,0a34,34 0 1,0 -68,0z" />
+    <path android:fillColor="#F6EEDF" android:fillAlpha="1.0" android:pathData="M200,292C216,304 216,322 200,334C184,322 184,304 200,292z" />
+</vector>

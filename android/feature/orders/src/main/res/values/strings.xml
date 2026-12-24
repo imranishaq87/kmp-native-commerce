@@ -1,0 +1,18 @@
+<resources>
+    <string name="orders_title">Orders</string>
+    <string name="orders_empty_title">No orders yet</string>
+    <string name="orders_empty_body">Your orders will show up here.</string>
+    <string name="order_title">Order</string>
+    <string name="order_placed">Order placed</string>
+    <string name="order_delivery">Delivery</string>
+    <string name="order_total">Total</string>
+    <string name="order_address">Delivering to</string>
+    <string name="order_reference">Reference %1$s</string>
+    <string name="order_quantity">Qty %1$d</string>
+    <string name="order_missing_title">Order not found</string>
+    <string name="order_missing_body">We couldn\'t find that order on this device.</string>
+    <plurals name="order_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+</resources>

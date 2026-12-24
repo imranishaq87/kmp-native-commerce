@@ -2,6 +2,8 @@ package dev.imranishaq.commerce.core.navigation
 
 import dev.imranishaq.commerce.core.model.ProductId
 import dev.imranishaq.commerce.core.security.SessionState
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -42,5 +44,22 @@ class NavigationTest {
     fun `authenticated session opens protected route`() {
         val decision = guard(AppRoute.Cart, SessionState.Authenticated(100))
         assertEquals(GuardDecision.Open(AppRoute.Cart), decision)
+    }
+
+    @Test
+    fun `a link that arrives while the shell is open is delivered each time`() = runTest {
+        val pending = PendingRoute()
+        repeat(2) {
+            pending.remember(AppRoute.Cart)
+            assertEquals(AppRoute.Cart, pending.routes.first())
+            pending.consume()
+        }
+        assertEquals(null, pending.consume())
+    }
+
+    @Test
+    fun cartOpensFromTheCustomScheme() {
+        assertEquals(AppRoute.Cart, parseDeepLink("kmpcommerce://cart"))
+        assertEquals(AppRoute.Cart, parseDeepLink("kmpcommerce://cart/"))
     }
 }

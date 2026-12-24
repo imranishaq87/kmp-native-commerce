@@ -1,0 +1,12 @@
+<resources>
+    <string name="profile_title">Profile</string>
+    <string name="profile_orders">Orders</string>
+    <string name="profile_wishlist">Wishlist</string>
+    <string name="profile_details">Your details</string>
+    <string name="profile_name">Full name</string>
+    <string name="profile_save">Save changes</string>
+    <string name="profile_logout">Log out</string>
+    <string name="logout_title">Log out?</string>
+    <string name="logout_body">Your cart and wishlist stay on this device.</string>
+    <string name="logout_cancel">Cancel</string>
+</resources>

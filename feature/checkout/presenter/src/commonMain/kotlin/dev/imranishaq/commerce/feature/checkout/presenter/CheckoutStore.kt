@@ -1,6 +1,7 @@
 package dev.imranishaq.commerce.feature.checkout.presenter
 
 import dev.imranishaq.commerce.core.model.AppError
+import dev.imranishaq.commerce.core.model.Money
 import dev.imranishaq.commerce.core.model.OrderId
 import dev.imranishaq.commerce.core.mvi.FieldStatus
 import dev.imranishaq.commerce.core.mvi.MviStore
@@ -9,28 +10,56 @@ import dev.imranishaq.commerce.core.mvi.Reducer
 import dev.imranishaq.commerce.core.mvi.ScreenPhase
 import dev.imranishaq.commerce.core.mvi.Store
 import dev.imranishaq.commerce.feature.checkout.api.CheckoutResult
-import dev.imranishaq.commerce.feature.checkout.domain.LoadCheckoutAvailabilityUseCase
+import dev.imranishaq.commerce.feature.checkout.domain.CheckoutField
+import dev.imranishaq.commerce.feature.checkout.domain.LoadCheckoutSummaryUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.PlaceOrderUseCase
-import dev.imranishaq.commerce.feature.checkout.domain.addressError
+import dev.imranishaq.commerce.feature.checkout.domain.checkoutFieldError
 import dev.imranishaq.commerce.feature.checkout.model.CheckoutDraft
-import kotlinx.coroutines.CancellationException
+import dev.imranishaq.commerce.feature.checkout.model.CheckoutSummary
+import dev.imranishaq.commerce.feature.checkout.model.DeliveryAddress
+import dev.imranishaq.commerce.feature.checkout.model.ShippingOption
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
+data class FieldValue(
+    val value: String = "",
+    val status: FieldStatus = FieldStatus.Untouched,
+)
+
 data class CheckoutState(
-    val address: String = "",
-    val addressStatus: FieldStatus = FieldStatus.Untouched,
+    val name: FieldValue = FieldValue(),
+    val street: FieldValue = FieldValue(),
+    val city: FieldValue = FieldValue(),
+    val postalCode: FieldValue = FieldValue(),
     val shippingId: String = "standard",
     val paymentMethodId: String = "mock-card",
-    val itemCount: Int = 0,
+    val summary: CheckoutSummary = CheckoutSummary(),
+    val isPlacing: Boolean = false,
     val phase: ScreenPhase = ScreenPhase.Idle,
-    val canSubmit: Boolean = false,
-)
+) {
+    val shipping: ShippingOption? get() = summary.shippingOptions.firstOrNull { it.id == shippingId }
+    val total: Money?
+        get() {
+            val subtotal = summary.subtotal ?: return null
+            return shipping?.let { subtotal + it.price } ?: subtotal
+        }
+    val canSubmit: Boolean
+        get() = !isPlacing && summary.lines.isNotEmpty() && shipping != null &&
+            CheckoutField.entries.all { checkoutFieldError(it, field(it).value) == null }
+
+    fun field(field: CheckoutField): FieldValue = when (field) {
+        CheckoutField.Name -> name
+        CheckoutField.Street -> street
+        CheckoutField.City -> city
+        CheckoutField.PostalCode -> postalCode
+    }
+}
 
 sealed interface CheckoutIntent {
     data object Appear : CheckoutIntent
-    data class Availability(val itemCount: Int) : CheckoutIntent
-    data class AddressChanged(val value: String) : CheckoutIntent
+    data class SummaryLoaded(val summary: CheckoutSummary) : CheckoutIntent
+    data class FieldChanged(val field: CheckoutField, val value: String) : CheckoutIntent
+    data class ShippingSelected(val id: String) : CheckoutIntent
     data object Submit : CheckoutIntent
     data class Succeeded(val orderId: OrderId) : CheckoutIntent
     data class Failed(val error: AppError) : CheckoutIntent
@@ -47,43 +76,51 @@ internal sealed interface CheckoutCommand {
 
 internal val checkoutReducer = Reducer<CheckoutState, CheckoutIntent, CheckoutCommand, CheckoutEffect> { state, intent ->
     when (intent) {
-        CheckoutIntent.Appear -> ReduceResult(state.copy(phase = ScreenPhase.Loading), commands = listOf(CheckoutCommand.Load))
-        is CheckoutIntent.Availability -> ReduceResult(
+        CheckoutIntent.Appear -> ReduceResult(
+            if (state.phase == ScreenPhase.Idle) state.copy(phase = ScreenPhase.Loading) else state,
+            commands = listOf(CheckoutCommand.Load),
+        )
+        is CheckoutIntent.SummaryLoaded -> ReduceResult(
             state.copy(
-                itemCount = intent.itemCount,
-                phase = if (intent.itemCount == 0) ScreenPhase.Empty else ScreenPhase.Content,
-                canSubmit = intent.itemCount > 0 && addressError(state.address) == null,
+                summary = intent.summary,
+                phase = if (intent.summary.lines.isEmpty()) ScreenPhase.Empty else ScreenPhase.Content,
             ),
         )
-        is CheckoutIntent.AddressChanged -> {
-            val code = addressError(intent.value)
-            ReduceResult(
-                state.copy(
-                    address = intent.value,
-                    addressStatus = if (code == null) FieldStatus.Valid else FieldStatus.Invalid(code),
-                    canSubmit = state.itemCount > 0 && code == null && state.phase != ScreenPhase.Loading,
-                ),
-            )
-        }
-        CheckoutIntent.Submit -> {
-            if (state.phase == ScreenPhase.Loading || !state.canSubmit) ReduceResult(state)
-            else ReduceResult(
-                state.copy(phase = ScreenPhase.Loading, canSubmit = false),
-                commands = listOf(
-                    CheckoutCommand.Place(CheckoutDraft(state.address, state.shippingId, state.paymentMethodId)),
-                ),
-            )
+        is CheckoutIntent.FieldChanged -> ReduceResult(state.with(intent.field, intent.value))
+        is CheckoutIntent.ShippingSelected -> ReduceResult(state.copy(shippingId = intent.id))
+        CheckoutIntent.Submit -> if (!state.canSubmit) {
+            ReduceResult(state)
+        } else {
+            ReduceResult(state.copy(isPlacing = true), commands = listOf(CheckoutCommand.Place(state.draft())))
         }
         is CheckoutIntent.Succeeded -> ReduceResult(
-            state.copy(phase = ScreenPhase.Content),
+            state.copy(isPlacing = false, phase = ScreenPhase.Content),
             effects = listOf(CheckoutEffect.OpenOrder(intent.orderId)),
         )
-        is CheckoutIntent.Failed -> ReduceResult(state.copy(phase = ScreenPhase.Failed(intent.error), canSubmit = state.itemCount > 0))
+        is CheckoutIntent.Failed ->
+            ReduceResult(state.copy(isPlacing = false, phase = ScreenPhase.Failed(intent.error)))
     }
 }
 
+private fun CheckoutState.with(field: CheckoutField, value: String): CheckoutState {
+    val code = checkoutFieldError(field, value)
+    val next = FieldValue(value, if (code == null) FieldStatus.Valid else FieldStatus.Invalid(code))
+    return when (field) {
+        CheckoutField.Name -> copy(name = next)
+        CheckoutField.Street -> copy(street = next)
+        CheckoutField.City -> copy(city = next)
+        CheckoutField.PostalCode -> copy(postalCode = next)
+    }
+}
+
+private fun CheckoutState.draft() = CheckoutDraft(
+    address = DeliveryAddress(name.value, street.value, city.value, postalCode.value),
+    shippingId = shippingId,
+    paymentMethodId = paymentMethodId,
+)
+
 class CheckoutStore(
-    availability: LoadCheckoutAvailabilityUseCase,
+    loadSummary: LoadCheckoutSummaryUseCase,
     placeOrder: PlaceOrderUseCase,
 ) : Store<CheckoutState, CheckoutIntent, CheckoutEffect> {
     private val store = MviStore(
@@ -91,14 +128,10 @@ class CheckoutStore(
         reducer = checkoutReducer,
         commandHandler = { command, dispatch ->
             when (command) {
-                CheckoutCommand.Load -> dispatch(CheckoutIntent.Availability(availability()))
-                is CheckoutCommand.Place -> try {
-                    when (val result = placeOrder(command.draft)) {
-                        is CheckoutResult.Ok -> dispatch(CheckoutIntent.Succeeded(result.order.id))
-                        is CheckoutResult.Err -> dispatch(CheckoutIntent.Failed(result.error))
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
+                CheckoutCommand.Load -> dispatch(CheckoutIntent.SummaryLoaded(loadSummary()))
+                is CheckoutCommand.Place -> when (val result = placeOrder(command.draft)) {
+                    is CheckoutResult.Ok -> dispatch(CheckoutIntent.Succeeded(result.order.id))
+                    is CheckoutResult.Err -> dispatch(CheckoutIntent.Failed(result.error))
                 }
             }
         },

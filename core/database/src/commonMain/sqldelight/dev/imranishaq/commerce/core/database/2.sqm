@@ -1,0 +1,61 @@
+-- Cart and order lines are identified by variant. A line from before variants existed uses its product id.
+CREATE TABLE NewCartLine (
+    variantId TEXT NOT NULL PRIMARY KEY,
+    productId TEXT NOT NULL,
+    title TEXT NOT NULL,
+    variantLabel TEXT NOT NULL,
+    priceMinor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    quantity INTEGER NOT NULL,
+    imageKey TEXT NOT NULL
+);
+
+INSERT INTO NewCartLine(variantId, productId, title, variantLabel, priceMinor, currency, quantity, imageKey)
+SELECT productId, productId, title, '', priceMinor, currency, quantity, imageKey
+FROM CartLine;
+
+DROP TABLE CartLine;
+ALTER TABLE NewCartLine RENAME TO CartLine;
+
+CREATE TABLE NewOrderLine (
+    orderId TEXT NOT NULL,
+    variantId TEXT NOT NULL,
+    productId TEXT NOT NULL,
+    title TEXT NOT NULL,
+    variantLabel TEXT NOT NULL,
+    priceMinor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    quantity INTEGER NOT NULL,
+    imageKey TEXT NOT NULL,
+    PRIMARY KEY (orderId, variantId)
+);
+
+INSERT INTO NewOrderLine(orderId, variantId, productId, title, variantLabel, priceMinor, currency, quantity, imageKey)
+SELECT orderId, productId, productId, title, '', priceMinor, currency, quantity, imageKey
+FROM OrderLine;
+
+DROP TABLE OrderLine;
+ALTER TABLE NewOrderLine RENAME TO OrderLine;
+
+-- The catalog table is a cache, so it is rebuilt.
+DROP TABLE CatalogProduct;
+
+CREATE TABLE CatalogProduct (
+    id TEXT NOT NULL PRIMARY KEY,
+    position INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    categoryId TEXT NOT NULL,
+    priceMinor INTEGER NOT NULL,
+    compareAtMinor INTEGER,
+    currency TEXT NOT NULL,
+    rating REAL NOT NULL,
+    reviewCount INTEGER NOT NULL,
+    imageKey TEXT NOT NULL,
+    highlights TEXT NOT NULL,
+    inStock INTEGER NOT NULL,
+    featured INTEGER NOT NULL,
+    options TEXT NOT NULL,
+    variants TEXT NOT NULL,
+    savedAtEpochSeconds INTEGER NOT NULL
+);

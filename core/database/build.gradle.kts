@@ -7,12 +7,16 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.sqldelight.runtime)
+            implementation(libs.kotlinx.coroutines.core)
         }
         androidMain.dependencies {
             implementation(libs.sqldelight.android)
         }
         iosMain.dependencies {
             implementation(libs.sqldelight.native)
+        }
+        iosTest.dependencies {
+            implementation(kotlin("test"))
         }
     }
 }

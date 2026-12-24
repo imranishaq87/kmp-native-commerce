@@ -7,4 +7,5 @@ data class WishlistSnapshot(
     val id: ProductId,
     val title: String,
     val price: Money,
+    val imageKey: String = "",
 )

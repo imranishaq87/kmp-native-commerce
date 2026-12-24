@@ -4,22 +4,25 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.activity.enableEdgeToEdge
 import dev.imranishaq.commerce.android.navigation.CommerceApp
+import dev.imranishaq.commerce.bootstrap.CommerceBootstrap
 
 class MainActivity : ComponentActivity() {
-    private var deepLink by mutableStateOf<String?>(null)
-
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        deepLink = intent?.dataString
-        setContent { CommerceApp(deepLink) }
+        // A recreated activity keeps its launch intent, whose link was already opened.
+        if (savedInstanceState == null) openLink(intent)
+        setContent { CommerceApp() }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        deepLink = intent.dataString
+        openLink(intent)
+    }
+
+    private fun openLink(intent: Intent?) {
+        intent?.dataString?.let(CommerceBootstrap::openLink)
     }
 }

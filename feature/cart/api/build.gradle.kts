@@ -10,6 +10,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":feature:cart:model"))
             api(project(":core:model"))
+            api(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

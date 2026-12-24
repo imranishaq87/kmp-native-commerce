@@ -1,0 +1,26 @@
+-- The catalog table is a cache, so it is rebuilt. Cart, wishlist, and orders keep their rows.
+DROP TABLE CatalogProduct;
+
+CREATE TABLE CatalogProduct (
+    id TEXT NOT NULL PRIMARY KEY,
+    position INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    categoryId TEXT NOT NULL,
+    priceMinor INTEGER NOT NULL,
+    compareAtMinor INTEGER,
+    currency TEXT NOT NULL,
+    rating REAL NOT NULL,
+    reviewCount INTEGER NOT NULL,
+    imageKey TEXT NOT NULL,
+    highlights TEXT NOT NULL,
+    inStock INTEGER NOT NULL,
+    featured INTEGER NOT NULL,
+    savedAtEpochSeconds INTEGER NOT NULL
+);
+
+ALTER TABLE CartLine ADD COLUMN imageKey TEXT NOT NULL DEFAULT '';
+ALTER TABLE WishlistItem ADD COLUMN imageKey TEXT NOT NULL DEFAULT '';
+ALTER TABLE OrderLine ADD COLUMN imageKey TEXT NOT NULL DEFAULT '';
+ALTER TABLE PlacedOrder ADD COLUMN address TEXT NOT NULL DEFAULT '';
+ALTER TABLE PlacedOrder ADD COLUMN shippingMinor INTEGER NOT NULL DEFAULT 0;

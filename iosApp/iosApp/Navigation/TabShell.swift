@@ -1,78 +1,107 @@
-import SwiftUI
 import CommerceKit
+import SwiftUI
 
 struct TabShell: View {
-    @State private var tab = 0
-    @State private var homePath: [String] = []
-    @State private var cartPath: [String] = []
-    @State private var profilePath: [String] = []
-    @State private var cartStore = CommerceBootstrap.shared.cartStore()
-    @State private var wishlistStore = CommerceBootstrap.shared.wishlistStore()
+    @StateObject private var router = ShopRouter()
+    @StateObject private var cart = StoreModel<CartState>(CommerceBootstrap.shared.cartStore())
+    @StateObject private var wishlist = StoreModel<WishlistState>(CommerceBootstrap.shared.wishlistStore())
 
     var body: some View {
-        TabView(selection: $tab) {
-            NavigationStack(path: $homePath) {
-                CatalogView(onProduct: { homePath.append($0) })
-                    .navigationDestination(for: String.self) { id in
-                        ProductView(
-                            id: id,
-                            onAdd: { product in
-                                cartStore.dispatch(intent: CartIntentAdd(snapshot: CartProductSnapshot(id: product.id, title: product.title, price: product.price)))
-                            },
-                            onWish: { product in
-                                wishlistStore.dispatch(intent: WishlistIntentToggle(snapshot: WishlistSnapshot(id: product.id, title: product.title, price: product.price)))
-                            }
-                        )
-                    }
+        TabView(selection: $router.tab) {
+            stack($router.home) {
+                CatalogHomeView(
+                    isSaved: { wishlist.state.contains(id: $0) },
+                    onProduct: { router.home.append(.product($0)) },
+                    onToggleSaved: { toggle($0.id, $0.title, $0.price, $0.imageKey) }
+                )
             }
-            .tabItem { Text("Home") }
-            .tag(0)
+            .tabItem { Label("Home", systemImage: "house") }
+            .tag(ShopTab.home)
 
-            NavigationStack {
-                WishlistView(onProduct: { id in
-                    tab = 0
-                    homePath.append(id)
-                })
+            stack($router.wishlist) {
+                WishlistView(
+                    model: wishlist,
+                    onProduct: { router.wishlist.append(.product($0)) },
+                    onBrowse: { router.tab = .home }
+                )
             }
-            .tabItem { Text("Wishlist") }
-            .tag(1)
+            .tabItem { Label("Wishlist", systemImage: "heart") }
+            .tag(ShopTab.wishlist)
 
-            NavigationStack(path: $cartPath) {
-                CartView(onCheckout: { cartPath.append("checkout") })
-                    .navigationDestination(for: String.self) { value in
-                        if value == "checkout" {
-                            CheckoutView(onPlaced: { orderId in
-                                tab = 3
-                                profilePath.append(orderId)
-                            })
-                        }
-                    }
+            stack($router.cart) {
+                CartView(
+                    model: cart,
+                    onCheckout: { router.cart.append(.checkout) },
+                    onProduct: { router.cart.append(.product($0)) },
+                    onBrowse: { router.tab = .home }
+                )
             }
-            .tabItem { Text("Cart") }
-            .tag(2)
+            .tabItem { Label("Cart", systemImage: "bag") }
+            .badge(Int(cart.state.itemCount))
+            .tag(ShopTab.cart)
 
-            NavigationStack(path: $profilePath) {
-                ProfileView(onOrders: { profilePath.append("orders") })
-                    .navigationDestination(for: String.self) { value in
-                        if value == "orders" {
-                            OrdersView(onOrder: { profilePath.append($0) })
-                        } else {
-                            OrderDetailsView(id: value)
-                        }
-                    }
+            stack($router.profile) {
+                ProfileView(
+                    onOrders: { router.profile.append(.orders) },
+                    onWishlist: { router.tab = .wishlist }
+                )
             }
-            .tabItem { Text("Profile") }
-            .tag(3)
+            .tabItem { Label("Profile", systemImage: "person") }
+            .tag(ShopTab.profile)
         }
+        .onDisappear { router.stopOpeningLinks() }
         .onAppear {
-            if let pending = CommerceBootstrap.shared.consumePending() as? AppRouteProduct {
-                tab = 0
-                homePath.append(pending.id as? String ?? "")
-            }
+            router.startOpeningLinks()
+            cart.send(CartIntentAppear.shared)
+            wishlist.send(WishlistIntentAppear.shared)
         }
-        .onDisappear {
-            cartStore.close()
-            wishlistStore.close()
+    }
+
+    private func stack<Root: View>(_ path: Binding<[ShopRoute]>, @ViewBuilder root: () -> Root) -> some View {
+        NavigationStack(path: path) {
+            root().navigationDestination(for: ShopRoute.self) { destination($0) }
         }
+    }
+
+    @ViewBuilder private func destination(_ route: ShopRoute) -> some View {
+        switch route {
+        case .product(let id):
+            ProductView(
+                id: id,
+                isSaved: { wishlist.state.contains(id: $0) },
+                inCart: quantityInCart,
+                onViewCart: router.showCart,
+                onAddToCart: add,
+                onToggleSaved: { toggle($0.id, $0.title, $0.price, $0.details.imageKey) }
+            )
+            .id(id)
+        case .checkout:
+            CheckoutView(onPlaced: router.showPlacedOrder)
+        case .orders:
+            OrdersView(onOrder: { router.profile.append(.order($0)) })
+        case .order(let id):
+            OrderDetailsView(id: id).id(id)
+        }
+    }
+
+    private func quantityInCart(_ variantId: Any) -> Int {
+        cart.state.lines.first { idText($0.variantId) == idText(variantId) }.map { Int($0.quantity) } ?? 0
+    }
+
+    private func add(_ product: Product, _ variant: ProductVariant) {
+        cart.send(CartIntentAdd(snapshot: CartProductSnapshot(
+            id: product.id,
+            variantId: variant.id,
+            title: product.title,
+            variantLabel: variant.label,
+            price: variant.price,
+            imageKey: variant.imageKey
+        )))
+    }
+
+    private func toggle(_ id: Any, _ title: String, _ price: Money, _ imageKey: String) {
+        wishlist.send(WishlistIntentToggle(snapshot: WishlistSnapshot(
+            id: id, title: title, price: price, imageKey: imageKey
+        )))
     }
 }

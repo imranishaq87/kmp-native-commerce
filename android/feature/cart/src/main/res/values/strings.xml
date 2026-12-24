@@ -1,0 +1,11 @@
+<resources>
+    <string name="cart_title">Cart</string>
+    <string name="cart_empty_title">Your cart is empty</string>
+    <string name="cart_empty_body">Things you add will wait for you here.</string>
+    <string name="cart_browse">Browse products</string>
+    <string name="cart_checkout">Checkout</string>
+    <plurals name="cart_subtotal">
+        <item quantity="one">Subtotal (%1$d item)</item>
+        <item quantity="other">Subtotal (%1$d items)</item>
+    </plurals>
+</resources>

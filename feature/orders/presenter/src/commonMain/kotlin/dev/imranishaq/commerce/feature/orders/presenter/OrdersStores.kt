@@ -72,7 +72,8 @@ class OrderDetailsStore(
         initialState = OrderDetailsState(),
         reducer = Reducer<OrderDetailsState, OrderDetailsIntent, Unit, Nothing> { state, intent ->
             when (intent) {
-                OrderDetailsIntent.Appear -> ReduceResult(state.copy(phase = ScreenPhase.Loading), commands = listOf(Unit))
+                OrderDetailsIntent.Appear ->
+                    ReduceResult(state.copy(phase = ScreenPhase.Loading), commands = listOf(Unit))
                 is OrderDetailsIntent.Loaded -> ReduceResult(
                     state.copy(
                         details = intent.details,

@@ -1,0 +1,31 @@
+<resources>
+    <string name="wishlist_add">Save to wishlist</string>
+    <string name="wishlist_remove">Remove from wishlist</string>
+    <string name="quantity_increase">Increase quantity</string>
+    <string name="quantity_decrease">Decrease quantity</string>
+    <string name="quantity_remove">Remove from cart</string>
+    <string name="password_show">Show password</string>
+    <string name="password_hide">Hide password</string>
+    <string name="search_hint">Search products</string>
+    <string name="search_clear">Clear search</string>
+    <string name="navigate_back">Back</string>
+    <string name="price_from">From %1$s</string>
+    <string name="price_before">Was %1$s</string>
+    <string name="rating_label">Rated %1$.1f out of 5</string>
+    <string name="discount_badge">-%1$d%%</string>
+    <string name="error_title">Something went wrong</string>
+    <string name="error_retry">Try again</string>
+    <string name="error_offline">You appear to be offline. Check your connection.</string>
+    <string name="error_timeout">This is taking too long. Try again in a moment.</string>
+    <string name="error_unauthorized">Your session has ended. Sign in again.</string>
+    <string name="error_not_found">We couldn\'t find that item.</string>
+    <string name="error_validation">Check the highlighted fields.</string>
+    <string name="error_unexpected">We couldn\'t complete that. Try again.</string>
+    <string name="field_email_invalid">Enter a valid email address</string>
+    <string name="field_password_short">Use at least 8 characters</string>
+    <string name="field_name_short">Enter at least 2 characters</string>
+    <string name="field_street_short">Enter your street and number</string>
+    <string name="field_city_short">Enter your city</string>
+    <string name="field_postal_short">Enter your postal code</string>
+    <string name="field_unknown">Check this field</string>
+</resources>
