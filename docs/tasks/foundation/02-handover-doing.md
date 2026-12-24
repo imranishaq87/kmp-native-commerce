@@ -14,7 +14,7 @@ The iOS simulator crash on Sign in is fixed. Login writes the access token to th
 
 ## Git status
 
-Branch `main`, tracking `origin/main`, HEAD `8043702`. Nothing was committed. Modified: `core/security/src/iosMain/kotlin/dev/imranishaq/commerce/core/security/PlatformSecureTokenStore.ios.kt`. `docs/tasks/foundation/02-handover-doing.md` is updated in this session and is already tracked.
+Branch `main`, tracking `origin/main`. Commit `8b404ab` (`Fix the iOS Keychain query so Sign in no longer aborts.`) is pushed. Working tree is clean after that push.
 
 ## Tests and builds
 
@@ -44,8 +44,8 @@ Not run: `./gradlew allTests`, `:androidApp:assembleDebug`, SwiftLint, Detekt, K
 
 ## Remaining
 
-The owner asked to push the Keychain fix. After the push, confirm `origin/main` matches the new commit.
+Watch GitHub Actions for the Keychain fix on `main`. Do not start unrelated work unless asked.
 
 ## Next starting point
 
-Open `core/security/src/iosMain/kotlin/dev/imranishaq/commerce/core/security/PlatformSecureTokenStore.ios.kt` and confirm the Keychain query helpers, then run the iOS app on the simulator if another login pass is needed.
+Open the GitHub Actions run for `8b404ab` and confirm the Android and iOS jobs pass.
