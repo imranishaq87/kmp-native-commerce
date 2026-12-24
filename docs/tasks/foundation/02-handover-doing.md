@@ -14,7 +14,7 @@ The iOS simulator crash on Sign in is fixed. Login writes the access token to th
 
 ## Git status
 
-Branch `main`, tracking `origin/main`. Commit `8b404ab` (`Fix the iOS Keychain query so Sign in no longer aborts.`) is pushed. Working tree is clean after that push.
+Branch `main`, up to date with `origin/main`. HEAD is `2e4d06c`. The Keychain fix is `8b404ab`. Working tree is clean.
 
 ## Tests and builds
 
@@ -48,4 +48,4 @@ Watch GitHub Actions for the Keychain fix on `main`. Do not start unrelated work
 
 ## Next starting point
 
-Open the GitHub Actions run for `8b404ab` and confirm the Android and iOS jobs pass.
+Open the GitHub Actions run for `2e4d06c` and confirm the Android and iOS jobs pass.
