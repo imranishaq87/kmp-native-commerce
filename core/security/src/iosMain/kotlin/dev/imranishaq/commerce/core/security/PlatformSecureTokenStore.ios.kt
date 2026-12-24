@@ -1,14 +1,26 @@
 package dev.imranishaq.commerce.core.security
 
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.interpretObjCPointer
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFDictionarySetValue
+import platform.CoreFoundation.CFMutableDictionaryRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFStringRef
+import platform.CoreFoundation.CFTypeRef
 import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFAllocatorDefault
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
@@ -32,39 +44,45 @@ import platform.Security.kSecValueData
 private const val SERVICE = "dev.imranishaq.commerce"
 private const val ACCOUNT = "access-token"
 
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class PlatformSecureTokenStore : SecureTokenStore {
     override suspend fun save(token: String, expiresAtEpochSeconds: Long) = withContext(Dispatchers.Default) {
         clearBlocking()
         val payload = "$expiresAtEpochSeconds|$token"
-        val data = (payload as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return@withContext
-        val query = mapOf<Any?, Any?>(
-            kSecClass to kSecClassGenericPassword,
-            kSecAttrService to SERVICE,
-            kSecAttrAccount to ACCOUNT,
-            kSecAttrAccessible to kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-            kSecValueData to data,
-        )
-        SecItemAdd(query as CFDictionaryRef, null)
+        val data = NSString.create(string = payload).dataUsingEncoding(NSUTF8StringEncoding) ?: return@withContext
+        withKeychainQuery { query ->
+            val retained = CFBridgingRetain(data)
+            try {
+                query.set(kSecAttrAccessible, kSecAttrAccessibleWhenUnlockedThisDeviceOnly)
+                query.set(kSecValueData, retained)
+                SecItemAdd(query, null)
+            } finally {
+                if (retained != null) CFRelease(retained)
+            }
+        }
+        Unit
     }
 
+    @OptIn(BetaInteropApi::class)
     override suspend fun read(): StoredToken? = withContext(Dispatchers.Default) {
         memScoped {
             val result = alloc<CFTypeRefVar>()
-            val query = mapOf<Any?, Any?>(
-                kSecClass to kSecClassGenericPassword,
-                kSecAttrService to SERVICE,
-                kSecAttrAccount to ACCOUNT,
-                kSecReturnData to true,
-                kSecMatchLimit to kSecMatchLimitOne,
-            )
-            val status = SecItemCopyMatching(query as CFDictionaryRef, result.ptr)
+            val status = withKeychainQuery { query ->
+                query.set(kSecReturnData, kCFBooleanTrue)
+                query.set(kSecMatchLimit, kSecMatchLimitOne)
+                SecItemCopyMatching(query, result.ptr)
+            }
             if (status != errSecSuccess) return@withContext null
-            val data = result.value as? NSData ?: return@withContext null
-            val payload = NSString.create(data, NSUTF8StringEncoding)?.toString() ?: return@withContext null
-            val split = payload.split("|", limit = 2)
-            if (split.size != 2) return@withContext null
-            StoredToken(split[1], split[0].toLong())
+            val cfData = result.value ?: return@withContext null
+            try {
+                val data = interpretObjCPointer<NSData>(cfData.rawValue)
+                val payload = NSString.create(data, NSUTF8StringEncoding)?.toString() ?: return@withContext null
+                val split = payload.split("|", limit = 2)
+                if (split.size != 2) return@withContext null
+                StoredToken(split[1], split[0].toLong())
+            } finally {
+                CFRelease(cfData)
+            }
         }
     }
 
@@ -75,10 +93,34 @@ class PlatformSecureTokenStore : SecureTokenStore {
 
 @OptIn(ExperimentalForeignApi::class)
 private fun clearBlocking() {
-    val query = mapOf<Any?, Any?>(
-        kSecClass to kSecClassGenericPassword,
-        kSecAttrService to SERVICE,
-        kSecAttrAccount to ACCOUNT,
-    )
-    SecItemDelete(query as CFDictionaryRef)
+    withKeychainQuery { query ->
+        SecItemDelete(query)
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private inline fun <T> withKeychainQuery(block: (CFMutableDictionaryRef) -> T): T {
+    val query = CFDictionaryCreateMutable(
+        kCFAllocatorDefault,
+        0,
+        kCFTypeDictionaryKeyCallBacks.ptr,
+        kCFTypeDictionaryValueCallBacks.ptr,
+    )!!
+    val service = CFBridgingRetain(SERVICE)
+    val account = CFBridgingRetain(ACCOUNT)
+    try {
+        query.set(kSecClass, kSecClassGenericPassword)
+        query.set(kSecAttrService, service)
+        query.set(kSecAttrAccount, account)
+        return block(query)
+    } finally {
+        if (service != null) CFRelease(service)
+        if (account != null) CFRelease(account)
+        CFRelease(query)
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CFMutableDictionaryRef.set(key: CFStringRef?, value: CFTypeRef?) {
+    CFDictionarySetValue(this, key, value)
 }
