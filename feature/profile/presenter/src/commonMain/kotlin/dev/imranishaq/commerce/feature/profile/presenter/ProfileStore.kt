@@ -16,7 +16,9 @@ data class ProfileState(
     val email: String = "",
     val draftName: String = "",
     val phase: ScreenPhase = ScreenPhase.Idle,
-)
+) {
+    val canSave: Boolean get() = draftName.trim().length >= 2 && draftName.trim() != name
+}
 
 sealed interface ProfileIntent {
     data object Appear : ProfileIntent
@@ -50,12 +52,19 @@ class ProfileStore(
         initialState = ProfileState(),
         reducer = Reducer<ProfileState, ProfileIntent, ProfileCommand, ProfileEffect> { state, intent ->
             when (intent) {
-                ProfileIntent.Appear -> ReduceResult(state.copy(phase = ScreenPhase.Loading), commands = listOf(ProfileCommand.Load))
+                ProfileIntent.Appear ->
+                    ReduceResult(state.copy(phase = ScreenPhase.Loading), commands = listOf(ProfileCommand.Load))
                 is ProfileIntent.Loaded -> ReduceResult(
-                    state.copy(name = intent.name, email = intent.email, draftName = intent.name, phase = ScreenPhase.Content),
+                    state.copy(
+                        name = intent.name,
+                        email = intent.email,
+                        draftName = intent.name,
+                        phase = ScreenPhase.Content,
+                    ),
                 )
                 is ProfileIntent.NameChanged -> ReduceResult(state.copy(draftName = intent.value))
-                ProfileIntent.Save -> ReduceResult(state, commands = listOf(ProfileCommand.Save(state.draftName)))
+                ProfileIntent.Save ->
+                    ReduceResult(state, commands = listOf(ProfileCommand.Save(state.draftName)).filter { state.canSave })
                 ProfileIntent.OpenOrders -> ReduceResult(state, effects = listOf(ProfileEffect.OpenOrders))
                 ProfileIntent.OpenSettings -> ReduceResult(state, effects = listOf(ProfileEffect.OpenSettings))
                 ProfileIntent.Logout -> ReduceResult(state, commands = listOf(ProfileCommand.Logout))

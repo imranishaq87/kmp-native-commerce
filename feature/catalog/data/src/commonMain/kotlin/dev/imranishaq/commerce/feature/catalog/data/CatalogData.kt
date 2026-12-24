@@ -1,11 +1,12 @@
 package dev.imranishaq.commerce.feature.catalog.data
 
 import dev.imranishaq.commerce.core.database.CommerceDatabase
+import dev.imranishaq.commerce.core.database.CatalogProduct
 import dev.imranishaq.commerce.core.model.AppError
 import dev.imranishaq.commerce.core.model.Freshness
-import dev.imranishaq.commerce.core.model.Money
 import dev.imranishaq.commerce.core.model.Page
 import dev.imranishaq.commerce.core.model.ProductId
+import dev.imranishaq.commerce.core.model.VariantId
 import dev.imranishaq.commerce.core.model.moneyOrNull
 import dev.imranishaq.commerce.core.network.ApiResult
 import dev.imranishaq.commerce.core.network.CommerceJson
@@ -17,8 +18,15 @@ import dev.imranishaq.commerce.core.network.runApiCall
 import dev.imranishaq.commerce.core.security.EpochClock
 import dev.imranishaq.commerce.feature.catalog.api.CatalogRepository
 import dev.imranishaq.commerce.feature.catalog.api.CatalogResult
+import dev.imranishaq.commerce.feature.catalog.model.CatalogFilter
 import dev.imranishaq.commerce.feature.catalog.model.Product
+import dev.imranishaq.commerce.feature.catalog.model.ProductCategory
+import dev.imranishaq.commerce.feature.catalog.model.ProductDetails
+import dev.imranishaq.commerce.feature.catalog.model.ProductOption
+import dev.imranishaq.commerce.feature.catalog.model.ProductVariant
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -27,144 +35,215 @@ internal data class ProductDto(
     val id: String,
     val title: String,
     val description: String,
+    val categoryId: String,
     val priceMinor: Long,
     val currency: String,
+    val rating: Double,
+    val reviewCount: Int,
+    val imageKey: String,
+    val highlights: List<String> = emptyList(),
+    val compareAtMinor: Long? = null,
+    val inStock: Boolean = true,
+    val featured: Boolean = false,
+    val options: List<OptionDto> = emptyList(),
+    val variants: List<VariantDto> = emptyList(),
+)
+
+@Serializable
+internal data class OptionDto(
+    val name: String,
+    val values: List<String>,
+)
+
+@Serializable
+internal data class VariantDto(
+    val id: String,
+    val values: List<String>,
+    val priceMinor: Long,
+    val imageKey: String,
+    val compareAtMinor: Long? = null,
+    val inStock: Boolean = true,
+)
+
+@Serializable
+internal data class CategoryDto(
+    val id: String,
+    val name: String,
 )
 
 internal class MockCatalogApi(
     private val scenario: MockScenario = MockScenario.Success,
 ) {
-    private val products = (1..24).map { index ->
-        ProductDto(
-            id = "sku-$index",
-            title = "Product $index",
-            description = "Fixture product $index for the mock catalog.",
-            priceMinor = 1000L + index * 50,
-            currency = "USD",
-        )
+    suspend fun page(page: Int, pageSize: Int, filter: CatalogFilter): ApiResult<PageDto<ProductDto>> {
+        val matches = if (scenario == MockScenario.Empty) emptyList() else fixtureProducts.filter { it.matches(filter) }
+        val start = ((page - 1) * pageSize).coerceAtLeast(0)
+        val body = PageDto(matches.drop(start).take(pageSize), page, pageSize, matches.size)
+        return respond(PageDto.serializer(ProductDto.serializer()), body)
     }
 
-    suspend fun page(page: Int, pageSize: Int, query: String): ApiResult<PageDto<ProductDto>> {
-        val filtered = products.filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }
-        val body = if (scenario == MockScenario.Empty) {
-            """{"items":[],"page":$page,"pageSize":$pageSize,"totalCount":0}"""
-        } else {
-            val start = ((page - 1) * pageSize).coerceAtLeast(0)
-            val items = filtered.drop(start).take(pageSize)
-            CommerceJson.encodeToString(
-                PageDto.serializer(ProductDto.serializer()),
-                PageDto(items, page, pageSize, filtered.size),
-            )
-        }
-        return decodePage(execute(body))
-    }
-
+    /** [id] names a product or one of its variants. */
     suspend fun product(id: String): ApiResult<ProductDto> {
-        val match = products.firstOrNull { it.id == id }
-        val body = match?.let { CommerceJson.encodeToString(ProductDto.serializer(), it) } ?: """{"code":"missing"}"""
-        val statusScenario = if (match == null) MockScenario.Server else scenario
-        return when (val raw = execute(body, statusScenario, missing = match == null)) {
-            is ApiResult.Failure -> raw
-            is ApiResult.Success -> try {
-                ApiResult.Success(CommerceJson.decodeFromString(ProductDto.serializer(), raw.value))
-            } catch (_: Exception) {
-                ApiResult.Failure(AppError.Unexpected)
-            }
-        }
+        val match = fixtureProducts.firstOrNull { it.isNamedBy(id) } ?: return ApiResult.Failure(AppError.NotFound)
+        return respond(ProductDto.serializer(), match)
     }
 
-    private suspend fun execute(
-        successBody: String,
-        chosen: MockScenario = scenario,
-        missing: Boolean = false,
-    ): ApiResult<String> {
-        if (missing) return ApiResult.Failure(AppError.NotFound)
-        val fixture = MockScenarioFixture(chosen, successBody, successBody, """{"fields":[]}""")
+    suspend fun categories(): ApiResult<List<CategoryDto>> =
+        respond(ListSerializer(CategoryDto.serializer()), fixtureCategories)
+
+    /** Round-trips the body through JSON so the fixture exercises the same decoding as a server. */
+    private suspend fun <T> respond(serializer: KSerializer<T>, value: T): ApiResult<T> {
+        val body = CommerceJson.encodeToString(serializer, value)
+        val fixture = MockScenarioFixture(scenario, body, body, """{"fields":[]}""")
         return runApiCall(retryReads = true) {
             val response = fixture.execute()
             if (response.status !in 200..299) throw HttpStatusException(response.status, response.body)
-            response.body
-        }
-    }
-
-    private fun decodePage(result: ApiResult<String>): ApiResult<PageDto<ProductDto>> = when (result) {
-        is ApiResult.Failure -> result
-        is ApiResult.Success -> try {
-            ApiResult.Success(CommerceJson.decodeFromString(PageDto.serializer(ProductDto.serializer()), result.value))
-        } catch (_: Exception) {
-            ApiResult.Failure(AppError.Unexpected)
+            CommerceJson.decodeFromString(serializer, response.body)
         }
     }
 }
+
+private fun ProductDto.matches(filter: CatalogFilter): Boolean {
+    val query = filter.query.trim()
+    val inCategory = filter.categoryId == null || categoryId == filter.categoryId
+    val words = listOf(title, categoryId) + options.flatMap { it.values }
+    return inCategory && words.any { it.contains(query, ignoreCase = true) }
+}
+
+private fun ProductDto.isNamedBy(id: String): Boolean = this.id == id || variants.any { it.id == id }
 
 internal class CatalogRepositoryImpl(
     private val api: MockCatalogApi,
     private val database: CommerceDatabase,
     private val clock: EpochClock,
 ) : CatalogRepository {
-    override suspend fun page(page: Int, pageSize: Int, query: String): CatalogResult<Page<Product>> {
-        return when (val result = api.page(page, pageSize, query)) {
+    private val queries = database.commerceQueries
+
+    override suspend fun page(page: Int, pageSize: Int, filter: CatalogFilter): CatalogResult<Page<Product>> =
+        when (val result = api.page(page, pageSize, filter)) {
             is ApiResult.Success -> {
                 val products = result.value.items.mapNotNull { it.toDomain() }
-                if (page == 1 && query.isBlank()) {
-                    database.commerceQueries.clearCatalog()
-                    val now = clock.nowEpochSeconds()
-                    products.forEach { product ->
-                        database.commerceQueries.upsertCatalog(
-                            product.id.value,
-                            product.title,
-                            product.description,
-                            product.price.minor,
-                            product.price.currency,
-                            now,
-                        )
-                    }
-                }
+                if (page == 1 && filter.isEmpty) save(result.value.items)
                 CatalogResult.Ok(
                     Page(products, result.value.page, result.value.pageSize, result.value.totalCount),
                     Freshness.Network,
                 )
             }
-            is ApiResult.Failure -> cachedPage(page, pageSize, query) ?: CatalogResult.Err(result.error)
+            is ApiResult.Failure -> cachedPage(page, pageSize, filter) ?: CatalogResult.Err(result.error)
         }
-    }
 
-    override suspend fun product(id: ProductId): CatalogResult<Product> {
-        return when (val result = api.product(id.value)) {
+    override suspend fun product(id: ProductId): CatalogResult<Product> =
+        when (val result = api.product(id.value)) {
             is ApiResult.Success -> result.value.toDomain()?.let { CatalogResult.Ok(it, Freshness.Network) }
                 ?: CatalogResult.Err(AppError.Unexpected)
             is ApiResult.Failure -> {
-                val cached = database.commerceQueries.selectCatalog().executeAsList()
-                    .firstOrNull { it.id == id.value }
-                    ?.toDomain()
-                if (cached != null) CatalogResult.Ok(cached, Freshness.Cached(clock.nowEpochSeconds()))
+                val rows = queries.selectCatalog().executeAsList()
+                val row = rows.firstOrNull { it.toDto().isNamedBy(id.value) }
+                val cached = row?.toDto()?.toDomain()
+                if (cached != null) CatalogResult.Ok(cached, Freshness.Cached(row.savedAtEpochSeconds))
                 else CatalogResult.Err(result.error)
             }
         }
+
+    override suspend fun categories(): CatalogResult<List<ProductCategory>> =
+        when (val result = api.categories()) {
+            is ApiResult.Success ->
+                CatalogResult.Ok(result.value.map { ProductCategory(it.id, it.name) }, Freshness.Network)
+            is ApiResult.Failure -> CatalogResult.Err(result.error)
+        }
+
+    private fun save(products: List<ProductDto>) = database.transaction {
+        val now = clock.nowEpochSeconds()
+        queries.clearCatalog()
+        products.forEachIndexed { index, product -> queries.upsertCatalog(product.toRow(index, now)) }
     }
 
-    private fun cachedPage(page: Int, pageSize: Int, query: String): CatalogResult<Page<Product>>? {
-        if (page != 1 || query.isNotBlank()) return null
-        val rows = database.commerceQueries.selectCatalog().executeAsList()
+    private fun cachedPage(page: Int, pageSize: Int, filter: CatalogFilter): CatalogResult<Page<Product>>? {
+        if (page != 1 || !filter.isEmpty) return null
+        val rows = queries.selectCatalog().executeAsList()
         if (rows.isEmpty()) return null
-        val products = rows.mapNotNull { it.toDomain() }
-        val savedAt = rows.first().savedAtEpochSeconds
-        return CatalogResult.Ok(Page(products, 1, pageSize, products.size), Freshness.Cached(savedAt))
+        val products = rows.mapNotNull { it.toDto().toDomain() }
+        return CatalogResult.Ok(
+            Page(products, 1, pageSize, products.size),
+            Freshness.Cached(rows.first().savedAtEpochSeconds),
+        )
     }
 }
 
-private fun ProductDto.toDomain(): Product? {
+private val optionsSerializer = ListSerializer(OptionDto.serializer())
+private val variantsSerializer = ListSerializer(VariantDto.serializer())
+
+/** Returns null when the price or every variant is invalid. */
+internal fun ProductDto.toDomain(): Product? {
     val money = moneyOrNull(priceMinor, currency) ?: return null
-    return Product(ProductId(id), title, description, money)
+    val details = ProductDetails(
+        categoryId = categoryId,
+        compareAtPrice = compareAtMinor?.let { moneyOrNull(it, currency) },
+        rating = rating,
+        reviewCount = reviewCount,
+        imageKey = imageKey,
+        highlights = highlights,
+        inStock = inStock,
+        featured = featured,
+    )
+    val sold = variants.ifEmpty { listOf(VariantDto(id, emptyList(), priceMinor, imageKey, compareAtMinor, inStock)) }
+        .filter { it.values.size == options.size }
+        .mapNotNull { it.toDomain(currency) }
+        .ifEmpty { return null }
+    return Product(
+        ProductId(id),
+        title,
+        description,
+        money,
+        details,
+        options.map { ProductOption(it.name, it.values) },
+        sold,
+    )
 }
 
-private fun dev.imranishaq.commerce.core.database.CatalogProduct.toDomain(): Product? {
+private fun VariantDto.toDomain(currency: String): ProductVariant? {
     val money = moneyOrNull(priceMinor, currency) ?: return null
-    return Product(ProductId(id), title, description, money)
+    val compareAt = compareAtMinor?.let { moneyOrNull(it, currency) }
+    return ProductVariant(VariantId(id), values, money, compareAt, imageKey, inStock)
 }
+
+private fun CatalogProduct.toDto() = ProductDto(
+    id = id,
+    title = title,
+    description = description,
+    categoryId = categoryId,
+    priceMinor = priceMinor,
+    currency = currency,
+    rating = rating,
+    reviewCount = reviewCount.toInt(),
+    imageKey = imageKey,
+    highlights = highlights.split('\n').filter { it.isNotEmpty() },
+    compareAtMinor = compareAtMinor,
+    inStock = inStock == 1L,
+    featured = featured == 1L,
+    options = CommerceJson.decodeFromString(optionsSerializer, options),
+    variants = CommerceJson.decodeFromString(variantsSerializer, variants),
+)
+
+private fun ProductDto.toRow(position: Int, savedAt: Long) = CatalogProduct(
+    id = id,
+    position = position.toLong(),
+    title = title,
+    description = description,
+    categoryId = categoryId,
+    priceMinor = priceMinor,
+    compareAtMinor = compareAtMinor,
+    currency = currency,
+    rating = rating,
+    reviewCount = reviewCount.toLong(),
+    imageKey = imageKey,
+    highlights = highlights.joinToString("\n"),
+    inStock = if (inStock) 1L else 0L,
+    featured = if (featured) 1L else 0L,
+    options = CommerceJson.encodeToString(optionsSerializer, options),
+    variants = CommerceJson.encodeToString(variantsSerializer, variants),
+    savedAtEpochSeconds = savedAt,
+)
 
 fun catalogDataModule(scenario: MockScenario = MockScenario.Success): Module = module {
-    single<CatalogRepository> {
-        CatalogRepositoryImpl(MockCatalogApi(scenario), get(), get<dev.imranishaq.commerce.core.security.EpochClock>())
-    }
+    single<CatalogRepository> { CatalogRepositoryImpl(MockCatalogApi(scenario), get(), get()) }
 }

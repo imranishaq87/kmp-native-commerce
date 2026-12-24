@@ -3,23 +3,8 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 77;
 	objects = {
-		A10000000000000000000001 /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* iOSApp.swift */; };
-		B10000000000000000000001 /* CommerceTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* CommerceTheme.swift */; };
-		B10000000000000000000003 /* StoreObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* StoreObserver.swift */; };
-		B10000000000000000000005 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* RootView.swift */; };
-		B10000000000000000000007 /* TabShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* TabShell.swift */; };
-		B10000000000000000000009 /* AuthViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* AuthViews.swift */; };
-		B1000000000000000000000B /* ShopViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000C /* ShopViews.swift */; };
-		A10000000000000000000002 /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
-		C10000000000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		B10000000000000000000002 /* CommerceTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem/CommerceTheme.swift; sourceTree = "<group>"; };
-		B10000000000000000000004 /* StoreObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bridge/StoreObserver.swift; sourceTree = "<group>"; };
-		B10000000000000000000006 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Navigation/RootView.swift; sourceTree = "<group>"; };
-		B10000000000000000000008 /* TabShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Navigation/TabShell.swift; sourceTree = "<group>"; };
-		B1000000000000000000000A /* AuthViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/AuthViews.swift; sourceTree = "<group>"; };
-		B1000000000000000000000C /* ShopViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/ShopViews.swift; sourceTree = "<group>"; };
 		A10000000000000000000003 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000004 = {
 			isa = PBXFrameworksBuildPhase;
@@ -37,19 +22,26 @@
 			sourceTree = "<group>";
 		};
 		A10000000000000000000006 /* iosApp */ = {
-			isa = PBXGroup;
-			children = (
-				A10000000000000000000002 /* iOSApp.swift */,
-				C10000000000000000000001 /* Info.plist */,
-				B10000000000000000000002 /* CommerceTheme.swift */,
-				B10000000000000000000004 /* StoreObserver.swift */,
-				B10000000000000000000006 /* RootView.swift */,
-				B10000000000000000000008 /* TabShell.swift */,
-				B1000000000000000000000A /* AuthViews.swift */,
-				B1000000000000000000000C /* ShopViews.swift */,
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C10000000000000000000002 /* Exceptions for "iosApp" folder in "iosApp" target */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
+		};
+		C10000000000000000000002 /* Exceptions for "iosApp" folder in "iosApp" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A10000000000000000000008 /* iosApp */;
+		};
+		C10000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A10000000000000000000007 /* Products */ = {
 			isa = PBXGroup;
@@ -66,10 +58,14 @@
 				A1000000000000000000000A /* Compile Kotlin Framework */,
 				A1000000000000000000000B /* Sources */,
 				A10000000000000000000004 /* Frameworks */,
+				C10000000000000000000003 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000006 /* iosApp */,
 			);
 			name = iosApp;
 			productName = iosApp;
@@ -84,7 +80,7 @@
 				LastUpgradeCheck = 2650;
 			};
 			buildConfigurationList = A1000000000000000000000D /* Build configuration list for PBXProject "iosApp" */;
-			compatibilityVersion = "Xcode 14.0";
+			preferredProjectObjectVersion = 77;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -121,13 +117,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000001 /* iOSApp.swift in Sources */,
-				B10000000000000000000001 /* CommerceTheme.swift in Sources */,
-				B10000000000000000000003 /* StoreObserver.swift in Sources */,
-				B10000000000000000000005 /* RootView.swift in Sources */,
-				B10000000000000000000007 /* TabShell.swift in Sources */,
-				B10000000000000000000009 /* AuthViews.swift in Sources */,
-				B1000000000000000000000B /* ShopViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -167,6 +156,7 @@
 		A10000000000000000000010 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -181,6 +171,7 @@
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.imranishaq.commerce;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -189,6 +180,7 @@
 		A10000000000000000000011 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
@@ -203,6 +195,7 @@
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.imranishaq.commerce;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

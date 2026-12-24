@@ -18,10 +18,10 @@ internal class AuthRepositoryImpl(
     private val clock: EpochClock,
 ) : AuthRepository {
     override suspend fun login(email: String, password: String): AuthResult =
-        complete(api.login(LoginRequestDto(email, password)), email)
+        complete(api.login(LoginRequestDto(email.trim(), password)), email.trim(), keepSavedName = true)
 
     override suspend fun signup(name: String, email: String, password: String): AuthResult =
-        complete(api.signup(SignupRequestDto(name, email, password)), email)
+        complete(api.signup(SignupRequestDto(name, email.trim(), password)), email.trim(), keepSavedName = false)
 
     override suspend fun logout() {
         session.logout()
@@ -38,27 +38,34 @@ internal class AuthRepositoryImpl(
         )
     }
 
-    private suspend fun complete(result: ApiResult<AuthResponseDto>, email: String): AuthResult =
+    private suspend fun complete(
+        result: ApiResult<AuthResponseDto>,
+        email: String,
+        keepSavedName: Boolean,
+    ): AuthResult =
         when (result) {
             is ApiResult.Failure -> AuthResult.Err(result.error)
             is ApiResult.Success -> {
                 val expires = clock.nowEpochSeconds() + result.value.expiresInSeconds
                 val previous = database.commerceQueries.selectProfile().executeAsOneOrNull()
-                if (previous != null && !previous.email.equals(email, ignoreCase = true)) {
+                val sameShopper = previous?.email.equals(email, ignoreCase = true)
+                if (previous != null && !sameShopper) {
                     database.commerceQueries.clearCart()
                     database.commerceQueries.clearWishlist()
                     database.commerceQueries.clearOrderLines()
                     database.commerceQueries.clearOrders()
                 }
+                val savedName = previous?.name?.takeIf { sameShopper && keepSavedName }
+                val name = savedName ?: result.value.displayName
                 session.authenticate(result.value.accessToken, expires)
                 database.commerceQueries.upsertProfile(
                     result.value.userId,
-                    result.value.displayName,
+                    name,
                     email,
                 )
                 AuthResult.Ok(
                     AuthSession(
-                        user = AuthUser(UserId(result.value.userId), result.value.displayName, email),
+                        user = AuthUser(UserId(result.value.userId), name, email),
                         expiresAtEpochSeconds = expires,
                     ),
                 )

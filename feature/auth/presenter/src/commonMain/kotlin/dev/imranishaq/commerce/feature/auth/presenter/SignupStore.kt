@@ -54,7 +54,7 @@ internal val signupReducer = Reducer<SignupState, SignupIntent, SignupCommand, S
             state.copy(phase = ScreenPhase.Content, password = ""),
             effects = listOf(SignupEffect.SignedIn),
         )
-        is SignupIntent.Failed -> ReduceResult(state.copy(phase = ScreenPhase.Failed(intent.error)))
+        is SignupIntent.Failed -> ReduceResult(state.copy(phase = ScreenPhase.Failed(intent.error), canSubmit = true))
     }
 }
 

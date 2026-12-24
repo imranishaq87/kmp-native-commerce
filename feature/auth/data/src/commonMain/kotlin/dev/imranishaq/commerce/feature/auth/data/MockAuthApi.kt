@@ -1,6 +1,7 @@
 package dev.imranishaq.commerce.feature.auth.data
 
 import dev.imranishaq.commerce.core.network.ApiResult
+import dev.imranishaq.commerce.core.network.CommerceJson
 import dev.imranishaq.commerce.core.network.HttpStatusException
 import dev.imranishaq.commerce.core.network.MockScenario
 import dev.imranishaq.commerce.core.network.MockScenarioFixture
@@ -11,13 +12,17 @@ import kotlinx.coroutines.delay
 internal class MockAuthApi(
     private val scenario: MockScenario = MockScenario.Success,
 ) {
-    suspend fun login(request: LoginRequestDto): ApiResult<AuthResponseDto> = submit(request.email, request.email)
+    suspend fun login(request: LoginRequestDto): ApiResult<AuthResponseDto> =
+        submit(displayName = nameFrom(request.email))
 
     suspend fun signup(request: SignupRequestDto): ApiResult<AuthResponseDto> =
-        submit(request.email, request.name)
+        submit(displayName = request.name.trim())
 
-    private suspend fun submit(email: String, displayName: String): ApiResult<AuthResponseDto> {
-        val body = """{"accessToken":"mock.access.${scenario.name.lowercase()}","expiresInSeconds":3600,"userId":"user-1","displayName":"$displayName"}"""
+    private suspend fun submit(displayName: String): ApiResult<AuthResponseDto> {
+        val body = CommerceJson.encodeToString(
+            AuthResponseDto.serializer(),
+            AuthResponseDto("mock.access.${scenario.name.lowercase()}", 3600, "user-1", displayName),
+        )
         val fixture = MockScenarioFixture(
             scenario = scenario,
             successBody = body,
@@ -40,5 +45,10 @@ internal class MockAuthApi(
 
 internal object CommerceAuthJson {
     fun decode(body: String): AuthResponseDto =
-        dev.imranishaq.commerce.core.network.CommerceJson.decodeFromString(AuthResponseDto.serializer(), body)
+        CommerceJson.decodeFromString(AuthResponseDto.serializer(), body)
 }
+
+/** The fixture has no stored name at login, so "demo.shopper@…" becomes "Demo Shopper". */
+private fun nameFrom(email: String): String =
+    email.substringBefore('@').split('.', '_', '-').filter { it.isNotEmpty() }
+        .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }

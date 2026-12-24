@@ -16,6 +16,8 @@ object ColorRoles {
     val divider = ColorToken(0xFFE6E3DE, 0xFF2E2D2A)
     val accent = ColorToken(0xFF0F6E56, 0xFF3DDC97)
     val onAccent = ColorToken(0xFFFFFFFF, 0xFF06281F)
+    val accentContainer = ColorToken(0xFFDDEDE5, 0xFF1D3B30)
+    val onAccentContainer = ColorToken(0xFF0A4C3B, 0xFFB9F2D6)
     val danger = ColorToken(0xFF9F2D2D, 0xFFFFB4AB)
     val onDanger = ColorToken(0xFFFFFFFF, 0xFF690005)
     val warning = ColorToken(0xFF8A5A00, 0xFFF5C16C)
@@ -33,6 +35,8 @@ object ColorRoles {
         "divider" to divider,
         "accent" to accent,
         "onAccent" to onAccent,
+        "accentContainer" to accentContainer,
+        "onAccentContainer" to onAccentContainer,
         "danger" to danger,
         "onDanger" to onDanger,
         "warning" to warning,
@@ -69,6 +73,7 @@ object Radii {
     val sm = 4
     val md = 8
     val lg = 12
+    val xl = 20
     val full = 999
 }
 

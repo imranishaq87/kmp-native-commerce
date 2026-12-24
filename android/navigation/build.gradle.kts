@@ -13,6 +13,7 @@ dependencies {
     implementation(project(":android:feature:checkout"))
     implementation(project(":android:feature:orders"))
     implementation(project(":android:feature:profile"))
+    implementation(project(":feature:catalog:model"))
     implementation(project(":feature:cart:presenter"))
     implementation(project(":feature:wishlist:presenter"))
     implementation(project(":core:security"))
