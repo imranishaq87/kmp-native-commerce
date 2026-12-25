@@ -51,13 +51,23 @@ private struct RemoteImage: View {
         .task(id: url) { await load() }
     }
 
+    /// Tries again after a lost connection. The task is cancelled when the photo leaves the screen.
     private func load() async {
         guard Self.cache.object(forKey: url as NSURL) == nil else { return }
         let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)
-        guard let (data, _) = try? await URLSession.shared.data(for: request),
-              let image = await UIImage(data: data)?.byPreparingForDisplay() else { return }
-        Self.cache.setObject(image, forKey: url as NSURL)
-        loaded = (url, image)
+        var pause: UInt64 = 1
+        while !Task.isCancelled {
+            do {
+                let (data, _) = try await URLSession.shared.data(for: request)
+                guard let image = await UIImage(data: data)?.byPreparingForDisplay() else { return }
+                Self.cache.setObject(image, forKey: url as NSURL)
+                loaded = (url, image)
+                return
+            } catch {
+                try? await Task.sleep(nanoseconds: pause * 1_000_000_000)
+                pause = min(pause * 2, 8)
+            }
+        }
     }
 }
 

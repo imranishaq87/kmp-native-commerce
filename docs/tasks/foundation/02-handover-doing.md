@@ -71,7 +71,9 @@ Stock on both platforms: a line above stock, checkout blocked until it is reduce
 
 Checkout form on both platforms: the address and express delivery are still there after going back to the cart, and gone after logging out and in. Empty after a placed order was checked by hand on Android.
 
-Store API on Android: home, all pages, a category, search inside a category, a sold-down item (3 left), an order refused without a connection and then placed, an unknown product link, and a start without a connection. On iOS: home, search, a product, and an order. On both: adding a store item to a cart that held an old US dollar line. Photo loading without a connection was not checked on iOS.
+Store API on Android: home, all pages, a category, search inside a category, a sold-down item (3 left), an order refused without a connection and then placed, an unknown product link, and a start without a connection. On iOS: home, search, a product, and an order. On both: adding a store item to a cart that held an old US dollar line.
+
+iOS without a connection, simulated by failing every request with the system's "not connected" error: a start with saved products and photos, a start with nothing saved, an unsaved product, an order refused and then placed, and "Try again" after the connection returned. On both platforms, photos that failed to load stayed blank after the connection returned. They now try again while on screen, and came back without a tap.
 
 Not run: SwiftLint, Detekt, Ktlint, coverage, UI tests (none exist), a Release build, a physical device, iPad or tablet layouts, iOS 16, TalkBack or VoiceOver, right-to-left layout, the migration from schema 1 on Android.
 
