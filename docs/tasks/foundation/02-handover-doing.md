@@ -54,7 +54,7 @@ No Gradle module was added. Coil is the only new library.
 
 ## Git status
 
-[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. The store API is on the branch `feature/mock-shop-api`, pushed and open as [pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) into `main`.
+[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`.
 
 ## Tests and builds
 
@@ -97,8 +97,8 @@ GitHub Actions ran once on the pull request. The Android job passed. The iOS job
 
 ## Remaining
 
-Owner review and merge of the store API. After that, the known issues above in the order the owner chooses.
+The known issues above, in the order the owner chooses. Physical devices, a Release build, and a real Shopify store have not been tried.
 
 ## Next starting point
 
-Open `feature/catalog/data/src/commonMain/kotlin/dev/imranishaq/commerce/feature/catalog/data/ShopCatalogApi.kt`, then review `ShopCatalogMapper.kt` beside it and `OrderApi.kt` in `:feature:checkout:data`.
+Open `feature/catalog/data/src/commonMain/kotlin/dev/imranishaq/commerce/feature/catalog/data/ShopCatalogApi.kt`, then read `ShopCatalogMapper.kt` beside it and `OrderApi.kt` in `:feature:checkout:data`.
