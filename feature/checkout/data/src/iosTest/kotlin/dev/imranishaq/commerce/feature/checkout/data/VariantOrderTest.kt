@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 /** Runs on iOS because the native driver is the only SQLite driver the shared tests can open. */
 class VariantOrderTest {
@@ -43,8 +44,10 @@ class VariantOrderTest {
         assertEquals(listOf("Ink · Standard", "Natural · Large"), summary.lines.map { it.variantLabel })
         assertEquals(11800, summary.subtotal?.minor)
 
+        repository.rememberDraft(draft)
         val order = assertIs<CheckoutResult.Ok>(repository.placeOrder(draft)).order
         assertEquals(11800, order.total.minor)
+        assertNull(repository.rememberedDraft())
         val lines = queries.selectOrderLines(order.id.value).executeAsList()
         assertEquals(
             listOf("sku-11-ink-standard" to 1L, "sku-11-natural-large" to 2L),
@@ -56,9 +59,11 @@ class VariantOrderTest {
     @Test
     fun `an order above stock is refused and keeps the cart`() = runTest {
         val repository = repository { ids -> StockResult.Known(ids.associateWith { 1 }) }
+        repository.rememberDraft(draft)
         val refused = assertIs<CheckoutResult.StockChanged>(repository.placeOrder(draft))
         assertEquals(listOf(null, StockProblem.OnlyLeft(1)), refused.summary.lines.map { it.stockProblem })
         assertEquals(refused.summary, repository.checkStock(repository.summary()))
+        assertEquals(draft, repository.rememberedDraft())
         assertNothingOrdered()
     }
 

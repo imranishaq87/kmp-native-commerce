@@ -22,6 +22,15 @@ class CheckCheckoutStockUseCase(private val repository: CheckoutRepository) {
     suspend operator fun invoke(summary: CheckoutSummary) = repository.checkStock(summary)
 }
 
+/** Keeps the unfinished form while the shopper goes back to the cart. */
+class CheckoutDraftUseCase(private val repository: CheckoutRepository) {
+    operator fun invoke(): CheckoutDraft? = repository.rememberedDraft()
+
+    fun remember(draft: CheckoutDraft) = repository.rememberDraft(draft)
+
+    fun forget() = repository.rememberDraft(null)
+}
+
 class PlaceOrderUseCase(private val repository: CheckoutRepository) {
     suspend operator fun invoke(draft: CheckoutDraft) = repository.placeOrder(draft)
 }

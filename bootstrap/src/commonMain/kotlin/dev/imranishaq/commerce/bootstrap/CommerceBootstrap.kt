@@ -30,6 +30,7 @@ import dev.imranishaq.commerce.feature.catalog.domain.LoadProductUseCase
 import dev.imranishaq.commerce.feature.catalog.presenter.CatalogStore
 import dev.imranishaq.commerce.feature.catalog.presenter.ProductDetailsStore
 import dev.imranishaq.commerce.feature.checkout.domain.CheckCheckoutStockUseCase
+import dev.imranishaq.commerce.feature.checkout.domain.CheckoutDraftUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.LoadCheckoutSummaryUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.PlaceOrderUseCase
 import dev.imranishaq.commerce.feature.checkout.presenter.CheckoutStore
@@ -79,6 +80,10 @@ object CommerceBootstrap {
             }
             koin().get<SessionController>().finishRestore()
         }
+        // The form holds an address, so it must not outlive the shopper's session.
+        scope.launch {
+            session().collect { if (it !is SessionState.Authenticated) koin().get<CheckoutDraftUseCase>().forget() }
+        }
     }
 
     fun session(): StateFlow<SessionState> = koin().get<SessionController>().state
@@ -102,7 +107,7 @@ object CommerceBootstrap {
     fun productStore(id: String): ProductDetailsStore = ProductDetailsStore(ProductId(id), koin().get())
     fun cartStore(): CartStore = CartStore(koin().get(), koin().get(), koin().get(), koin().get())
     fun wishlistStore(): WishlistStore = WishlistStore(koin().get(), koin().get())
-    fun checkoutStore(): CheckoutStore = CheckoutStore(koin().get(), koin().get(), koin().get())
+    fun checkoutStore(): CheckoutStore = CheckoutStore(koin().get(), koin().get(), koin().get(), koin().get())
     fun ordersStore(): OrdersStore = OrdersStore(koin().get())
     fun orderStore(id: String): OrderDetailsStore = OrderDetailsStore(OrderId(id), koin().get())
     fun profileStore(): ProfileStore = ProfileStore(koin().get(), koin().get(), koin().get())
@@ -150,6 +155,7 @@ private fun bootstrapModule(config: BootstrapConfig) = module {
     factory { ToggleWishlistUseCase(get()) }
     factory { LoadCheckoutSummaryUseCase(get()) }
     factory { CheckCheckoutStockUseCase(get()) }
+    factory { CheckoutDraftUseCase(get()) }
     factory { PlaceOrderUseCase(get()) }
     factory { LoadOrdersUseCase(get()) }
     factory { LoadOrderUseCase(get()) }

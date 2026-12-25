@@ -14,6 +14,12 @@ sealed interface CheckoutResult {
 }
 
 interface CheckoutRepository {
+    /** The unfinished form. It is held in memory only, and a placed order clears it. */
+    fun rememberedDraft(): CheckoutDraft?
+
+    /** Replaces the unfinished form. Null forgets it. */
+    fun rememberDraft(draft: CheckoutDraft?)
+
     suspend fun summary(): CheckoutSummary
 
     /** Marks lines that exceed current stock. Returns [summary] unchanged when stock cannot be read. */
