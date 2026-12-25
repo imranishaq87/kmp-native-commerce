@@ -2,11 +2,11 @@
 
 ## Current objective
 
-The owner approved fixing the reproduced bugs and then rebuilding the UI on both platforms. The owner then asked for size and color options through cart, checkout, and orders. All of it is merged into `main` through [pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1). The owner then asked for a stock check in the cart and before an order is placed. That is merged through [pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2). The owner then chose a public demo API, because there is no server. That work is on the branch `feature/mock-shop-api` and waits for owner review in [pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3).
+The owner approved fixing the reproduced bugs and then rebuilding the UI on both platforms. The owner then asked for size and color options through cart, checkout, and orders. All of it is merged into `main` through [pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1). The owner then asked for a stock check in the cart and before an order is placed. That is merged through [pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2). The owner then chose a public demo API, because there is no server. That is merged through [pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3).
 
 ## Active phase
 
-Demo store API review. The owner chose to work without CI. The workflow is disabled on GitHub, so run the checks in [testing](testing.md) before a merge.
+None. The next task is the owner's choice, from the known issues in the [handover](tasks/foundation/02-handover-doing.md). The owner chose to work without CI. The workflow is disabled on GitHub, so run the checks in [testing](testing.md) before a merge.
 
 ## Open questions
 
@@ -14,7 +14,7 @@ Brand font and checkout outbox stay deferred. Provisional application identifier
 
 ## Fix lanes
 
-- Dev: demo store API awaiting review
+- Dev:
 - Beta:
 - Stable:
 
