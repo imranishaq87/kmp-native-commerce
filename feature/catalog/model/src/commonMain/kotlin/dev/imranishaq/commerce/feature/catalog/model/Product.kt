@@ -18,7 +18,7 @@ data class Product(
     val variants: List<ProductVariant> = emptyList(),
 )
 
-/** Merchandising fields. [imageKey] names an image bundled in both apps. */
+/** Merchandising fields. [imageKey] is an https address, or the name of an image bundled in both apps. */
 data class ProductDetails(
     val categoryId: String = "",
     val compareAtPrice: Money? = null,

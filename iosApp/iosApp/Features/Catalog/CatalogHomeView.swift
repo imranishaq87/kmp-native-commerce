@@ -102,7 +102,7 @@ private extension ProductCardModel {
             price: item.price,
             compareAtPrice: item.compareAtPrice,
             discountPercent: item.discountPercent?.intValue,
-            rating: item.rating,
+            rating: item.rating?.doubleValue,
             hasPriceRange: item.hasPriceRange
         )
     }

@@ -5,6 +5,7 @@ import dev.imranishaq.commerce.core.model.Money
 import dev.imranishaq.commerce.core.model.ProductId
 import dev.imranishaq.commerce.core.mvi.ScreenPhase
 import dev.imranishaq.commerce.feature.catalog.model.CatalogFilter
+import dev.imranishaq.commerce.feature.catalog.model.ProductCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -16,6 +17,14 @@ class CatalogReducerTest {
     private val content = CatalogState(items = listOf(chair, lamp), hasMore = true, phase = ScreenPhase.Content)
 
     private fun reduce(state: CatalogState, intent: CatalogIntent) = catalogReducer.reduce(state, intent)
+
+    @Test
+    fun `a refresh loads missing categories`() {
+        val commands = catalogReducer.reduce(CatalogState(), CatalogIntent.Refresh).commands
+        assertEquals(true, CatalogCommand.LoadCategories in commands)
+        val known = CatalogState(categories = listOf(ProductCategory("8", "Tops")))
+        assertEquals(1, catalogReducer.reduce(known, CatalogIntent.Refresh).commands.size)
+    }
 
     @Test
     fun `returning to the catalog keeps loaded pages`() {

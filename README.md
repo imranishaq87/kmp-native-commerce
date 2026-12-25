@@ -2,12 +2,12 @@
 
 E-commerce starter template by Muhammad Imran Ishaq. Shared business logic lives in Kotlin Multiplatform. Android uses Jetpack Compose. iOS uses SwiftUI.
 
-The catalog, login, cart, checkout, and orders run against an in-process mock API fixture. There is no backend.
+Products, photos, search, and stock come from [mock.shop](https://mock.shop), a free public demo store by Shopify. Sign-in is an in-process fixture, and orders are saved on the device. There is no backend of our own.
 
 ## What the app does
 
 - Sign up, log in, restore a session, and log out
-- Browse a 24-product catalog with bundled images, categories, search, sale prices, ratings, and stock
+- Browse an online catalog with photos, sizes, colors, categories, search, and stock
 - Save products to a wishlist and change cart quantities
 - Check out with an address and a delivery option, then review the simulated order
 - Follow the system light or dark theme and text size
@@ -44,6 +44,7 @@ Tests:
 
 ## Documentation
 
+- [Store API](docs/reference/store-api.md), including how to connect another store
 - [User guide](docs/reference/user-guide.md)
 - [Architecture](docs/architecture.md)
 - [Documentation index](docs/README.md)

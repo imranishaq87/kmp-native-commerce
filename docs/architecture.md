@@ -25,6 +25,7 @@ Details: [module inventory](reference/module-inventory.md), [module justificatio
 - [Navigation](reference/navigation.md)
 - [Design system](reference/design-system.md)
 - [Data mapping](reference/data-mapping.md)
+- [Store API](reference/store-api.md)
 - [Mock API](reference/mock-api.md)
 - [Security](reference/security.md)
 

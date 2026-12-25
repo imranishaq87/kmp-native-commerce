@@ -76,9 +76,11 @@ struct ProductView: View {
                 HStack {
                     PriceView(price: variant.price, compareAt: variant.compareAtPrice)
                     Spacer()
-                    RatingView(rating: product.details.rating)
-                    Text("\(Int(product.details.reviewCount)) reviews")
-                        .commerceFont(.label).foregroundStyle(.textSecondary)
+                    if product.details.reviewCount > 0 {
+                        RatingView(rating: product.details.rating)
+                        Text("\(Int(product.details.reviewCount)) reviews")
+                            .commerceFont(.label).foregroundStyle(.textSecondary)
+                    }
                 }
                 Text(verbatim: product.description_).commerceFont(.body).foregroundStyle(.textSecondary)
                 ForEach(model.state.choices, id: \.name) { choices in
@@ -86,13 +88,15 @@ struct ProductView: View {
                         model.send(ProductDetailsIntentOptionSelected(name: choices.name, value: $0))
                     }
                 }
-                VStack(alignment: .leading, spacing: Space.md) {
-                    Text("Details").commerceFont(.bodyStrong)
-                    ForEach(product.details.highlights, id: \.self) {
-                        InfoRow(icon: "checkmark", text: Text(verbatim: $0))
+                if !product.details.highlights.isEmpty {
+                    VStack(alignment: .leading, spacing: Space.md) {
+                        Text("Details").commerceFont(.bodyStrong)
+                        ForEach(product.details.highlights, id: \.self) {
+                            InfoRow(icon: "checkmark", text: Text(verbatim: $0))
+                        }
                     }
+                    .card()
                 }
-                .card()
                 VStack(alignment: .leading, spacing: Space.md) {
                     InfoRow(icon: "truck.box", text: Text("Free standard delivery in 3–5 days"))
                     InfoRow(icon: "arrow.uturn.backward", text: Text("Free returns within 30 days"))
