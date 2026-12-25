@@ -19,15 +19,14 @@ The owner obtains the store from the bootstrap factory. A SwiftUI view does not 
 
 ## Collection
 
-The container view starts two collectors when it appears: one for state, one for effects. Both deliver on the main queue. The content view receives the latest state and a closure that calls `dispatch`.
+`StoreModel` in `iosApp/Bridge` is the owner. A screen holds it with `@StateObject`, so it is created once for that screen's identity and released when the screen leaves its stack.
 
-Collection is separate from store lifetime:
+- `init` reads the current `StateFlow` value, then starts one collector for state and one for effects. Both deliver on the main queue.
+- Collection runs for as long as the owner exists, including while the screen is covered or its tab is not selected.
+- `deinit` cancels both collectors and calls `store.close()`.
+- `onDisappear` does neither. SwiftUI also calls it for a tab change and for a push on the same stack.
 
-- `onAppear` starts collection if it is not already running.
-- `onDisappear` cancels collection. It does not call `store.close()`.
-- `onDisappear` also runs when SwiftUI covers a view, including a push on the same stack. Closing the store there would drop the catalog list while product details is open.
-
-When the view appears again, collection starts again and immediately receives the current `StateFlow` value. Missed intermediate states are acceptable because state is conflated. Effects that arrived while collection was stopped stay in the channel and are delivered once when collection resumes.
+The view reads `model.state`, calls `model.send(intent)`, and handles effects with `onReceive(model.effects)`.
 
 ## Cancellation
 
@@ -42,11 +41,11 @@ A command is cancelled when:
 
 ## Disposal
 
-The owner calls `store.close()` from its teardown: the auth flow ending, a route being popped, logout, or app shutdown. `close()` is idempotent. After `close()`, the owner drops its reference.
-
-`deinit` of the owner is the backstop if teardown was skipped. Collection tasks must already be cancelled so they do not outlive the view.
+`StoreModel.deinit` calls `store.close()`. It runs when the auth flow ends, a route is popped, or logout removes the tab shell. `close()` is idempotent.
 
 Do not close a store from `onDisappear`. Do not keep a closed store and call `dispatch` on it. Create a new store from the factory if that screen is shown again.
+
+A closure handed to UIKit can outlive its screen. UIKit keeps the pull-to-refresh control after logout, for example. Such a closure captures the model weakly and does not capture the view. Otherwise the store stays open.
 
 ## Restoration
 

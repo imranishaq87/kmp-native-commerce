@@ -1,5 +1,6 @@
 package dev.imranishaq.commerce.feature.auth.presenter
 
+import dev.imranishaq.commerce.core.model.AppError
 import dev.imranishaq.commerce.core.mvi.FieldStatus
 import dev.imranishaq.commerce.core.mvi.ScreenPhase
 import kotlin.test.Test
@@ -28,5 +29,13 @@ class LoginReducerTest {
         val result = loginReducer.reduce(loading, LoginIntent.Submit)
         assertTrue(result.commands.isEmpty())
         assertEquals(ScreenPhase.Loading, result.state.phase)
+    }
+
+    @Test
+    fun `a failed sign in can be retried without editing a field`() {
+        val loading = LoginState("shopper@example.com", "longenough", phase = ScreenPhase.Loading)
+        val failed = loginReducer.reduce(loading, LoginIntent.Failed(AppError.Offline)).state
+        assertTrue(failed.canSubmit)
+        assertEquals(1, loginReducer.reduce(failed, LoginIntent.Submit).commands.size)
     }
 }

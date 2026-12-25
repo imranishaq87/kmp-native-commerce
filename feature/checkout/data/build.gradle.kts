@@ -7,6 +7,8 @@ kotlin {
     android {
         withHostTest {}
     }
+    // The database module links SQLite for its own tests only.
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { it.binaries.getTest("DEBUG").linkerOpts("-lsqlite3") }
     sourceSets {
         commonMain.dependencies {
             implementation(project(":feature:checkout:api"))
@@ -22,6 +24,9 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+        }
+        iosTest.dependencies {
+            implementation(libs.sqldelight.native)
         }
     }
 }

@@ -1,0 +1,184 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {},
+    "%@, out of stock" : {},
+    "%@:" : {},
+    "%lld in your cart" : {},
+    "%lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld reviews" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld review"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reviews"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld–%lld days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld days"
+          }
+        }
+      }
+    },
+    "Add something to your cart first." : {},
+    "Add to cart" : {},
+    "All" : {},
+    "All products" : {},
+    "Already have an account?" : {},
+    "Browse products" : {},
+    "Cancel" : {},
+    "Cart" : {},
+    "Check the highlighted fields." : {},
+    "Check this field" : {},
+    "Checkout" : {},
+    "City" : {},
+    "Create account" : {},
+    "Create an account" : {},
+    "Create your account" : {},
+    "Decrease quantity" : {},
+    "Deliver to" : {},
+    "Delivering to" : {},
+    "Delivery" : {},
+    "Demo card" : {},
+    "Demo fixture: any valid email and a password of 8 or more characters works. No real account is created." : {},
+    "Details" : {},
+    "Email" : {},
+    "Enter a valid email address" : {},
+    "Enter at least 2 characters" : {},
+    "Enter your city" : {},
+    "Enter your postal code" : {},
+    "Enter your street and number" : {},
+    "Express" : {},
+    "Featured" : {},
+    "Find something good" : {},
+    "Fixture payment. No card is charged." : {},
+    "Free" : {},
+    "Free returns within 30 days" : {},
+    "Free standard delivery in 3–5 days" : {},
+    "From %@" : {},
+    "Full name" : {},
+    "Hide password" : {},
+    "Home" : {},
+    "Increase quantity" : {},
+    "Log out" : {},
+    "Log out?" : {},
+    "New here?" : {},
+    "No matches" : {},
+    "No orders yet" : {},
+    "Nothing saved yet" : {},
+    "Nothing to check out" : {},
+    "On sale" : {},
+    "Order" : {},
+    "Order not found" : {},
+    "Order placed" : {},
+    "Orders" : {},
+    "Out of stock" : {},
+    "Password" : {},
+    "Payment" : {},
+    "Place order" : {},
+    "Postal code" : {},
+    "Profile" : {},
+    "Qty %lld" : {},
+    "Rated %@ out of 5" : {},
+    "Reference %@" : {},
+    "Remove" : {},
+    "Remove from cart" : {},
+    "Remove from wishlist" : {},
+    "Results" : {},
+    "Save changes" : {},
+    "Save favorites and keep track of your orders." : {},
+    "Save to wishlist" : {},
+    "Search products" : {},
+    "Show password" : {},
+    "Showing saved products. Pull down to refresh." : {},
+    "Sign in" : {},
+    "Sign in to pick up where you left off." : {},
+    "Something went wrong" : {},
+    "Standard" : {},
+    "Street address" : {},
+    "Subtotal" : {},
+    "Subtotal (%lld items)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Subtotal (%lld item)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Subtotal (%lld items)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Tap the heart on a product to keep it here." : {},
+    "Things you add will wait for you here." : {},
+    "This is taking too long. Try again in a moment." : {},
+    "Total" : {},
+    "Try again" : {},
+    "Try another word or a different category." : {},
+    "Use at least 8 characters" : {},
+    "View cart" : {},
+    "Was %@" : {},
+    "We couldn't complete that. Try again." : {},
+    "We couldn't find that item." : {},
+    "We couldn't find that order on this device." : {},
+    "Welcome back" : {},
+    "Wishlist" : {},
+    "You appear to be offline. Check your connection." : {},
+    "Your cart and wishlist stay on this device." : {},
+    "Your cart is empty" : {},
+    "Your details" : {},
+    "Your order" : {},
+    "Your orders will show up here." : {},
+    "Your session has ended. Sign in again." : {}
+  },
+  "version" : "1.0"
+}

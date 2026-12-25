@@ -42,7 +42,7 @@ private fun pathOf(raw: String): String? {
 private fun customSchemePath(rest: String): String {
     val withoutQuery = rest.substringBefore('?')
     val slash = withoutQuery.indexOf('/')
-    if (slash < 0) return "/"
+    if (slash < 0) return if (withoutQuery == "cart") "/cart" else "/"
     val first = withoutQuery.substring(0, slash)
     val path = withoutQuery.substring(slash)
     return if (first == "product" || first == "orders" || first == "cart") "/$withoutQuery" else path

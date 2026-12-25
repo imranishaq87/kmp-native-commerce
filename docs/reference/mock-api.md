@@ -13,12 +13,20 @@ Each feature `:data` module owns its request and response DTOs. Example shapes t
 | Login | email, password | `accessToken`, `expiresInSeconds`, user id, display name |
 | Signup | name, email, password | same as login |
 | Product page | `page`, `pageSize` | `items`, `page`, `pageSize`, `totalCount` |
-| Product | id | product fields, including `priceMinor` and `currency` |
+| Product | product id or variant id | product fields, including `priceMinor`, `currency`, `options`, and `variants` |
 | Place order | cart id, address id, shipping id | order id and total |
+
+### Variants
+
+`options` lists what the shopper chooses, each with a `name` and its `values` in display order. `variants` lists what can be bought. A variant has an `id`, one entry in `values` for each option in the same order, its own `priceMinor`, `imageKey`, and `inStock`, and an optional `compareAtMinor`. The product's `priceMinor` is the lowest variant price.
+
+A product with nothing to choose sends both lists empty. The mapper then creates one variant with the product id, so every later layer handles variants only. A variant with the wrong number of values or an invalid price is dropped.
+
+A cart line, checkout line, and order line copy the variant id, label, price, and image. Two variants of one product are two lines. The wishlist saves the product, not a variant.
 
 `accessToken` for the mock is the literal `mock.access.<scenario>`. `expiresInSeconds` is 3600 in the success scenario.
 
-Pagination is 1-based. Default `pageSize` is 20. A page past the end returns an empty `items` array and the same `totalCount`. An empty catalog returns `items: []` and `totalCount: 0`.
+Pagination is 1-based. Default `pageSize` is 8, so the 13 fixture products fill two pages. A page past the end returns an empty `items` array and the same `totalCount`. An empty catalog returns `items: []` and `totalCount: 0`.
 
 ## Scenarios
 

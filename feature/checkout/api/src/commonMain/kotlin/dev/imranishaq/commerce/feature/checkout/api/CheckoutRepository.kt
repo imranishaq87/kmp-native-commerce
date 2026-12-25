@@ -2,6 +2,7 @@ package dev.imranishaq.commerce.feature.checkout.api
 
 import dev.imranishaq.commerce.core.model.AppError
 import dev.imranishaq.commerce.feature.checkout.model.CheckoutDraft
+import dev.imranishaq.commerce.feature.checkout.model.CheckoutSummary
 import dev.imranishaq.commerce.feature.checkout.model.PlacedOrder
 
 sealed interface CheckoutResult {
@@ -10,7 +11,7 @@ sealed interface CheckoutResult {
 }
 
 interface CheckoutRepository {
-    suspend fun cartItemCount(): Int
+    suspend fun summary(): CheckoutSummary
 
     suspend fun placeOrder(draft: CheckoutDraft): CheckoutResult
 }

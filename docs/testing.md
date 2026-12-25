@@ -1,14 +1,20 @@
 # Testing
 
-No tests exist. The repository has no Gradle build and no Xcode project. Nothing here is a coverage claim.
+`./gradlew allTests` runs the shared tests. `./gradlew testAndroidHostTest` runs them on the JVM only, and `./gradlew iosSimulatorArm64Test` on the iOS simulator only. As of 2026-12-25 there are 66 shared tests, plus 2 that run on iOS only because they open a real SQLite database. This page does not claim a coverage figure.
 
-The strategy, including what each future module must test, is [testing strategy](reference/testing-strategy.md).
+The strategy, including what each module must test, is [testing strategy](reference/testing-strategy.md).
 
-| Area | Current state | First task that adds tests |
-|---|---|---|
-| Domain and reducer | No code | [MVI core](tasks/roadmap/03-mvi-core-todo.md) |
-| Mock API and mapping | No code | [Contracts](tasks/roadmap/04-api-security-contracts-todo.md) |
-| Navigation policy | No code | [Shells](tasks/roadmap/05-navigation-shells-todo.md) |
-| Android UI | No code | [Auth](tasks/roadmap/06-auth-slice-todo.md) |
-| iOS | No code | [Auth](tasks/roadmap/06-auth-slice-todo.md) |
-| CI execution | No workflow | [CI](tasks/roadmap/11-ci-quality-gates-todo.md) |
+| Area | Current state |
+|---|---|
+| Money, cart rules, and MVI store | Tested |
+| Login, catalog, product, and checkout reducers | Tested |
+| Catalog fixture and variant mapping | Tested |
+| Link parser, guard, and pending route | Tested |
+| Session and token policy | Tested |
+| Migration 2 and an order with variants, on a real database | Tested on iOS |
+| Migration 1 and the other repositories | No automated tests |
+| Wishlist, orders, and profile stores | No automated tests |
+| Android and iOS screens | No automated tests. Checked by hand |
+| CI | Off by the owner's choice since 2026-12-25. `.github/workflows/ci.yml` stays in the repository, and `gh workflow enable CI` turns it on |
+
+Before a merge, run `./gradlew allTests testAndroidHostTest :androidApp:assembleDebug` and build the `iosApp` scheme in Xcode.
