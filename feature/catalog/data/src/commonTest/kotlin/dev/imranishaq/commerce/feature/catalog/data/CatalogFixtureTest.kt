@@ -1,6 +1,9 @@
 package dev.imranishaq.commerce.feature.catalog.data
 
+import dev.imranishaq.commerce.core.model.StockResult
+import dev.imranishaq.commerce.core.model.VariantId
 import dev.imranishaq.commerce.core.network.ApiResult
+import dev.imranishaq.commerce.core.network.MockScenario
 import dev.imranishaq.commerce.core.network.PageDto
 import dev.imranishaq.commerce.feature.catalog.model.CatalogFilter
 import kotlinx.coroutines.test.runTest
@@ -55,6 +58,15 @@ class CatalogFixtureTest {
     fun `a variant id finds its product`() = runTest {
         val result = MockCatalogApi().product("sku-11-ink-large")
         assertEquals("sku-11", assertIs<ApiResult.Success<ProductDto>>(result).value.id)
+    }
+
+    @Test
+    fun `stock is zero for sold out and unknown variants`() = runTest {
+        val ids = listOf("sku-11-natural-large", "sku-11-ink-large", "sku-21", "sku-14").map(::VariantId)
+        val result = CatalogStockSource(MockCatalogApi()).available(ids.toSet())
+        assertEquals(listOf(3, 0, 20, 0), ids.map { assertIs<StockResult.Known>(result).levels[it] })
+        val failed = CatalogStockSource(MockCatalogApi(MockScenario.Server)).available(ids.toSet())
+        assertIs<StockResult.Failed>(failed)
     }
 
     @Test

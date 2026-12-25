@@ -66,3 +66,5 @@ For `auth`, `catalog`, `cart`, `wishlist`, `checkout`, `orders`, and `profile`:
 `:model` types are public. `:api` exposes interfaces. `:domain` exposes use cases. `:data` exposes only its registration function. `:presenter` exposes the store and the contract types. Android feature modules expose their navigation-graph registration and screen entry. iOS feature packages expose their root view.
 
 Cross-feature work goes through the app shell. Catalog emits an effect carrying a product snapshot. The shell dispatches a cart intent with that snapshot. Cart defines `CartProductSnapshot` in `:feature:cart:model` and does not import catalog.
+
+Cart and checkout read stock through `StockSource` in `:core:model`. `:feature:catalog:data` implements it, and `:bootstrap` connects them, so neither feature depends on catalog.

@@ -2,6 +2,10 @@ package dev.imranishaq.commerce.feature.checkout.data
 
 import app.cash.sqldelight.driver.native.inMemoryDriver
 import dev.imranishaq.commerce.core.database.CommerceDatabase
+import dev.imranishaq.commerce.core.model.AppError
+import dev.imranishaq.commerce.core.model.StockProblem
+import dev.imranishaq.commerce.core.model.StockResult
+import dev.imranishaq.commerce.core.model.StockSource
 import dev.imranishaq.commerce.core.network.MockScenario
 import dev.imranishaq.commerce.core.security.EpochClock
 import dev.imranishaq.commerce.feature.checkout.api.CheckoutResult
@@ -14,21 +18,32 @@ import kotlin.test.assertIs
 
 /** Runs on iOS because the native driver is the only SQLite driver the shared tests can open. */
 class VariantOrderTest {
-    @Test
-    fun `two variants of one product become two order lines`() = runTest {
-        val database = CommerceDatabase(inMemoryDriver(CommerceDatabase.Schema))
-        val queries = database.commerceQueries
+    private val database = CommerceDatabase(inMemoryDriver(CommerceDatabase.Schema))
+    private val queries = database.commerceQueries
+    private val draft =
+        CheckoutDraft(DeliveryAddress("Sam Lee", "12 Main Street", "Leeds", "LS1 4AP"), "standard", "mock-card")
+
+    init {
         queries.upsertCart("sku-11-ink-standard", "sku-11", "Tote", "Ink · Standard", 3400, "USD", 1, "tote_ink")
         queries.upsertCart("sku-11-natural-large", "sku-11", "Tote", "Natural · Large", 4200, "USD", 2, "tote_natural")
-        val repository = CheckoutRepositoryImpl(database, EpochClock { 7 }, MockScenario.Success)
+    }
 
+    private fun repository(stock: StockSource) =
+        CheckoutRepositoryImpl(database, EpochClock { 7 }, stock, MockScenario.Success)
+
+    private fun assertNothingOrdered() {
+        assertEquals(0, queries.selectOrders().executeAsList().size)
+        assertEquals(2, queries.selectCart().executeAsList().size)
+    }
+
+    @Test
+    fun `two variants of one product become two order lines`() = runTest {
+        val repository = repository { ids -> StockResult.Known(ids.associateWith { 2 }) }
         val summary = repository.summary()
         assertEquals(listOf("Ink · Standard", "Natural · Large"), summary.lines.map { it.variantLabel })
         assertEquals(11800, summary.subtotal?.minor)
 
-        val address = DeliveryAddress("Sam Lee", "12 Main Street", "Leeds", "LS1 4AP")
-        val result = repository.placeOrder(CheckoutDraft(address, "standard", "mock-card"))
-        val order = assertIs<CheckoutResult.Ok>(result).order
+        val order = assertIs<CheckoutResult.Ok>(repository.placeOrder(draft)).order
         assertEquals(11800, order.total.minor)
         val lines = queries.selectOrderLines(order.id.value).executeAsList()
         assertEquals(
@@ -36,5 +51,21 @@ class VariantOrderTest {
             lines.map { it.variantId to it.quantity },
         )
         assertEquals(0, queries.selectCart().executeAsList().size)
+    }
+
+    @Test
+    fun `an order above stock is refused and keeps the cart`() = runTest {
+        val repository = repository { ids -> StockResult.Known(ids.associateWith { 1 }) }
+        val refused = assertIs<CheckoutResult.StockChanged>(repository.placeOrder(draft))
+        assertEquals(listOf(null, StockProblem.OnlyLeft(1)), refused.summary.lines.map { it.stockProblem })
+        assertEquals(refused.summary, repository.checkStock(repository.summary()))
+        assertNothingOrdered()
+    }
+
+    @Test
+    fun `an order is not placed when stock cannot be read`() = runTest {
+        val repository = repository { StockResult.Failed(AppError.Offline) }
+        assertEquals(CheckoutResult.Err(AppError.Offline), repository.placeOrder(draft))
+        assertNothingOrdered()
     }
 }

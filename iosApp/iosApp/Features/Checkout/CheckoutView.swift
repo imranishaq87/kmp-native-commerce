@@ -79,6 +79,12 @@ struct CheckoutView: View {
             if let failed = model.state.phase as? ScreenPhaseFailed {
                 Text(errorText(failed.error)).commerceFont(.small).foregroundStyle(.danger)
             }
+            if model.state.summary.hasStockProblem {
+                Text("Some items are no longer available in this quantity. Go back to your cart to change them.")
+                    .commerceFont(.small)
+                    .foregroundStyle(.danger)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if let total = model.state.total {
                 SummaryRow(title: "Total", value: formatMoney(total), font: .bodyStrong)
             }
@@ -140,6 +146,7 @@ private struct OrderSummary: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: "\(line.quantity) × \(line.title)").commerceFont(.smallStrong)
                         VariantLabel(label: line.variantLabel)
+                        StockNote(problem: line.stockProblem)
                     }
                     Spacer()
                     Text(verbatim: formatMoney(line.lineTotal)).commerceFont(.smallStrong)

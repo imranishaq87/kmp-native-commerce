@@ -41,6 +41,7 @@ import dev.imranishaq.commerce.android.designsystem.PrimaryButton
 import dev.imranishaq.commerce.android.designsystem.ProductImage
 import dev.imranishaq.commerce.android.designsystem.R as DsR
 import dev.imranishaq.commerce.android.designsystem.SectionCard
+import dev.imranishaq.commerce.android.designsystem.StockNote
 import dev.imranishaq.commerce.android.designsystem.SummaryRow
 import dev.imranishaq.commerce.android.designsystem.VariantLabel
 import dev.imranishaq.commerce.android.designsystem.errorText
@@ -191,6 +192,7 @@ private fun SummarySection(state: CheckoutState) {
                         style = CommerceType.bodySmallStrong,
                     )
                     VariantLabel(line.variantLabel)
+                    StockNote(line.stockProblem)
                 }
                 Text(formatMoney(line.lineTotal), style = CommerceType.bodySmallStrong)
             }
@@ -206,6 +208,13 @@ private fun PlaceOrderBar(state: CheckoutState, onSubmit: () -> Unit) {
     BottomActions(clearsNavigationBar = true) {
         (state.phase as? ScreenPhase.Failed)?.let {
             Text(errorText(it.error), color = MaterialTheme.colorScheme.error, style = CommerceType.bodySmall)
+        }
+        if (state.summary.hasStockProblem) {
+            Text(
+                stringResource(R.string.checkout_stock_problem),
+                color = MaterialTheme.colorScheme.error,
+                style = CommerceType.bodySmall,
+            )
         }
         state.total?.let {
             SummaryRow(stringResource(R.string.summary_total), formatMoney(it), CommerceType.bodyStrong)

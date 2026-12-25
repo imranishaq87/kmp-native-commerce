@@ -14,6 +14,7 @@ Each feature `:data` module owns its request and response DTOs. Example shapes t
 | Signup | name, email, password | same as login |
 | Product page | `page`, `pageSize` | `items`, `page`, `pageSize`, `totalCount` |
 | Product | product id or variant id | product fields, including `priceMinor`, `currency`, `options`, and `variants` |
+| Stock | variant ids | `variantId` and `available` for each id |
 | Place order | cart id, address id, shipping id | order id and total |
 
 ### Variants
@@ -23,6 +24,12 @@ Each feature `:data` module owns its request and response DTOs. Example shapes t
 A product with nothing to choose sends both lists empty. The mapper then creates one variant with the product id, so every later layer handles variants only. A variant with the wrong number of values or an invalid price is dropped.
 
 A cart line, checkout line, and order line copy the variant id, label, price, and image. Two variants of one product are two lines. The wishlist saves the product, not a variant.
+
+### Stock
+
+The stock fixture returns zero for a sold-out or unknown variant and 20 for the rest, except `sku-11-natural-large` with 3 and `sku-4-forest` with 2, so the limits can be seen in the app. The levels are fixed. Placing an order does not lower them.
+
+The app checks stock before it places an order, but only a server can reserve it. A real place-order endpoint must check again and refuse an order it cannot fill.
 
 `accessToken` for the mock is the literal `mock.access.<scenario>`. `expiresInSeconds` is 3600 in the success scenario.
 
