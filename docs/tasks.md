@@ -2,11 +2,11 @@
 
 ## Current objective
 
-The owner approved fixing the reproduced bugs and then rebuilding the UI on both platforms. The owner then asked for size and color options through cart, checkout, and orders. All of it is on the branch `feature/native-ui-and-variants` and waits for owner review in [pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1).
+The owner approved fixing the reproduced bugs and then rebuilding the UI on both platforms. The owner then asked for size and color options through cart, checkout, and orders. All of it is merged into `main` through [pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1). The owner then asked for a stock check in the cart and before an order is placed. That work is on the branch `feature/stock-check` and waits for owner review in a pull request.
 
 ## Active phase
 
-UI rebuild and product variants review. The owner chose to work without CI. The workflow is disabled on GitHub, so run the checks in [testing](testing.md) before a merge.
+Stock check review. The owner chose to work without CI. The workflow is disabled on GitHub, so run the checks in [testing](testing.md) before a merge.
 
 ## Open questions
 
@@ -14,7 +14,7 @@ Brand font and checkout outbox stay deferred. Provisional application identifier
 
 ## Fix lanes
 
-- Dev: bug fixes and native UI rebuild, and product variants awaiting review
+- Dev: stock check awaiting review
 - Beta:
 - Stable:
 

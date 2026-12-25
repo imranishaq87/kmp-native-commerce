@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.imranishaq.commerce.core.designsystem.ColorRoles
 import dev.imranishaq.commerce.core.model.Money
+import dev.imranishaq.commerce.core.model.StockProblem
 
 data class ProductCardModel(
     val title: String,
@@ -114,6 +115,17 @@ fun Price(
 fun VariantLabel(label: String, modifier: Modifier = Modifier) {
     if (label.isEmpty()) return
     Text(label, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = CommerceType.bodySmall)
+}
+
+/** Says why a line cannot be ordered as it is. Shows nothing without a [problem]. */
+@Composable
+fun StockNote(problem: StockProblem?, modifier: Modifier = Modifier) {
+    val text = when (problem) {
+        null -> return
+        StockProblem.SoldOut -> stringResource(R.string.stock_sold_out)
+        is StockProblem.OnlyLeft -> stringResource(R.string.stock_only_left, problem.available)
+    }
+    Text(text, modifier, color = MaterialTheme.colorScheme.error, style = CommerceType.bodySmallStrong)
 }
 
 @Composable

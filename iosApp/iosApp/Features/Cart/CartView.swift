@@ -23,6 +23,7 @@ struct CartView: View {
         }
         .background(.pageBackground)
         .navigationTitle("Cart")
+        .onAppear { model.send(CartIntentAppear.shared) }
         .onReceive(model.effects) { if $0 is CartEffectOpenCheckout { onCheckout() } }
     }
 
@@ -46,7 +47,15 @@ struct CartView: View {
                         value: formatMoney(total),
                         font: .bodyStrong
                     )
-                    PrimaryButton(title: "Checkout") { model.send(CartIntentCheckout.shared) }
+                    if model.state.hasStockProblem {
+                        Text("Change or remove the marked items to check out.")
+                            .commerceFont(.small)
+                            .foregroundStyle(.danger)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    PrimaryButton(
+                        title: "Checkout", isEnabled: model.state.canCheckOut, isLoading: model.state.isCheckingStock
+                    ) { model.send(CartIntentCheckout.shared) }
                 }
             }
         }
@@ -67,6 +76,7 @@ private struct CartRow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: line.title).commerceFont(.bodyStrong).foregroundStyle(.textPrimary).lineLimit(2)
                     VariantLabel(label: line.variantLabel)
+                    StockNote(problem: line.stockProblem)
                 }
                 Spacer(minLength: 0)
                 HStack {

@@ -2,6 +2,8 @@ package dev.imranishaq.commerce.feature.checkout.presenter
 
 import dev.imranishaq.commerce.core.model.AppError
 import dev.imranishaq.commerce.core.model.Money
+import dev.imranishaq.commerce.core.model.StockProblem
+import dev.imranishaq.commerce.core.model.VariantId
 import dev.imranishaq.commerce.core.mvi.FieldStatus
 import dev.imranishaq.commerce.feature.checkout.domain.CheckoutField
 import dev.imranishaq.commerce.feature.checkout.model.CheckoutLine
@@ -15,7 +17,7 @@ import kotlin.test.assertTrue
 
 class CheckoutReducerTest {
     private val summary = CheckoutSummary(
-        lines = listOf(CheckoutLine("Mug", "Sage", "mug", 2, Money(3600, "USD"))),
+        lines = listOf(CheckoutLine(VariantId("mug-sage"), "Mug", "Sage", "mug", 2, Money(3600, "USD"))),
         subtotal = Money(3600, "USD"),
         shippingOptions = listOf(
             ShippingOption("standard", Money(0, "USD"), 3, 5),
@@ -58,6 +60,33 @@ class CheckoutReducerTest {
         val place = assertIs<CheckoutCommand.Place>(first.commands.single())
         assertEquals("Sam Lee\n12 Main Street\nLeeds LS1 4AP", place.draft.address.lines())
         assertTrue(checkoutReducer.reduce(first.state, CheckoutIntent.Submit).commands.isEmpty())
+    }
+
+    @Test
+    fun `an order refused for stock marks the line and blocks submit`() {
+        val short = summary.copy(lines = summary.lines.map { it.copy(stockProblem = StockProblem.OnlyLeft(1)) })
+        val refused = ready.after(CheckoutIntent.Submit, CheckoutIntent.StockChanged(short))
+        assertEquals(StockProblem.OnlyLeft(1), refused.summary.lines.single().stockProblem)
+        assertFalse(refused.isPlacing)
+        assertFalse(refused.canSubmit)
+        assertEquals("Leeds", refused.city.value)
+    }
+
+    @Test
+    fun `a reopened checkout has the remembered address and delivery`() {
+        val change = checkoutReducer.reduce(ready, CheckoutIntent.ShippingSelected("express"))
+        val remembered = assertIs<CheckoutCommand.Remember>(change.commands.single()).draft
+        val reopened = checkoutState(remembered).after(CheckoutIntent.SummaryLoaded(summary))
+        assertEquals(change.state, reopened)
+        assertTrue(reopened.canSubmit)
+    }
+
+    @Test
+    fun `an unfinished form reopens without errors on empty fields`() {
+        val change = checkoutReducer.reduce(CheckoutState(), CheckoutIntent.FieldChanged(CheckoutField.Name, "Sam Lee"))
+        val reopened = checkoutState(assertIs<CheckoutCommand.Remember>(change.commands.single()).draft)
+        assertEquals("Sam Lee", reopened.name.value)
+        assertEquals(FieldStatus.Untouched, reopened.city.status)
     }
 
     @Test

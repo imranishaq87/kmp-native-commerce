@@ -6,6 +6,8 @@ import dev.imranishaq.commerce.core.model.AppError
 import dev.imranishaq.commerce.core.model.Freshness
 import dev.imranishaq.commerce.core.model.Page
 import dev.imranishaq.commerce.core.model.ProductId
+import dev.imranishaq.commerce.core.model.StockResult
+import dev.imranishaq.commerce.core.model.StockSource
 import dev.imranishaq.commerce.core.model.VariantId
 import dev.imranishaq.commerce.core.model.moneyOrNull
 import dev.imranishaq.commerce.core.network.ApiResult
@@ -66,6 +68,12 @@ internal data class VariantDto(
 )
 
 @Serializable
+internal data class StockDto(
+    val variantId: String,
+    val available: Int,
+)
+
+@Serializable
 internal data class CategoryDto(
     val id: String,
     val name: String,
@@ -86,6 +94,9 @@ internal class MockCatalogApi(
         val match = fixtureProducts.firstOrNull { it.isNamedBy(id) } ?: return ApiResult.Failure(AppError.NotFound)
         return respond(ProductDto.serializer(), match)
     }
+
+    suspend fun stock(ids: Set<String>): ApiResult<List<StockDto>> =
+        respond(ListSerializer(StockDto.serializer()), ids.map { StockDto(it, fixtureStock(it)) })
 
     suspend fun categories(): ApiResult<List<CategoryDto>> =
         respond(ListSerializer(CategoryDto.serializer()), fixtureCategories)
@@ -169,6 +180,17 @@ internal class CatalogRepositoryImpl(
     }
 }
 
+internal class CatalogStockSource(private val api: MockCatalogApi) : StockSource {
+    override suspend fun available(ids: Set<VariantId>): StockResult =
+        when (val result = api.stock(ids.mapTo(mutableSetOf()) { it.value })) {
+            is ApiResult.Success -> {
+                val levels = result.value.associate { it.variantId to it.available }
+                StockResult.Known(ids.associateWith { levels[it.value] ?: 0 })
+            }
+            is ApiResult.Failure -> StockResult.Failed(result.error)
+        }
+}
+
 private val optionsSerializer = ListSerializer(OptionDto.serializer())
 private val variantsSerializer = ListSerializer(VariantDto.serializer())
 
@@ -246,4 +268,5 @@ private fun ProductDto.toRow(position: Int, savedAt: Long) = CatalogProduct(
 
 fun catalogDataModule(scenario: MockScenario = MockScenario.Success): Module = module {
     single<CatalogRepository> { CatalogRepositoryImpl(MockCatalogApi(scenario), get(), get()) }
+    single<StockSource> { CatalogStockSource(MockCatalogApi(scenario)) }
 }
