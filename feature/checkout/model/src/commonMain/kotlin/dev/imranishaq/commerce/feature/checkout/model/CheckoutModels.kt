@@ -2,6 +2,8 @@ package dev.imranishaq.commerce.feature.checkout.model
 
 import dev.imranishaq.commerce.core.model.Money
 import dev.imranishaq.commerce.core.model.OrderId
+import dev.imranishaq.commerce.core.model.StockProblem
+import dev.imranishaq.commerce.core.model.VariantId
 
 data class DeliveryAddress(
     val name: String,
@@ -20,11 +22,13 @@ data class CheckoutDraft(
 )
 
 data class CheckoutLine(
+    val variantId: VariantId,
     val title: String,
     val variantLabel: String,
     val imageKey: String,
     val quantity: Int,
     val lineTotal: Money,
+    val stockProblem: StockProblem? = null,
 )
 
 data class ShippingOption(
@@ -39,7 +43,9 @@ data class CheckoutSummary(
     val lines: List<CheckoutLine> = emptyList(),
     val subtotal: Money? = null,
     val shippingOptions: List<ShippingOption> = emptyList(),
-)
+) {
+    val hasStockProblem: Boolean get() = lines.any { it.stockProblem != null }
+}
 
 data class PlacedOrder(
     val id: OrderId,

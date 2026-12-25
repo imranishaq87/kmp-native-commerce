@@ -20,7 +20,7 @@ A third-party wrapper is not selected. Adding one requires a new ADR.
 
 `SessionState` is `Restoring`, `Anonymous`, `Authenticated(expiresAt)`, or `Expired`. The shell shows a loading state while the value is `Restoring`. The domain clock comparison uses the stored expiry. A 401 from the API maps to `Expired` and clears the store. Expiry is a client hint. A future server can revoke a token earlier.
 
-Logout and expiry both call `clear()` and drop the signed-in stacks. Cart and wishlist stay on the device for the same shopper. A later login with a different email clears the cart, wishlist, and local orders so the next shopper does not see the previous shopper's lists or history.
+Logout and expiry both call `clear()` and drop the signed-in stacks. The unfinished checkout form holds an address, so it is kept in memory only. `:bootstrap` forgets it whenever the session is not `Authenticated`, and a placed order forgets it too. Cart and wishlist stay on the device for the same shopper. A later login with a different email clears the cart, wishlist, and local orders so the next shopper does not see the previous shopper's lists or history.
 
 ## Handling rules
 

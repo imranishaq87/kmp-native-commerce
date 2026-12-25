@@ -110,6 +110,19 @@ struct VariantLabel: View {
     }
 }
 
+/// Says why a line cannot be ordered as it is. Shows nothing without a problem.
+struct StockNote: View {
+    let problem: StockProblem?
+
+    var body: some View {
+        if let left = problem as? StockProblemOnlyLeft {
+            Text("Only \(Int(left.available)) left").commerceFont(.smallStrong).foregroundStyle(.danger)
+        } else if problem != nil {
+            Text("Out of stock").commerceFont(.smallStrong).foregroundStyle(.danger)
+        }
+    }
+}
+
 struct RatingView: View {
     let rating: Double
 

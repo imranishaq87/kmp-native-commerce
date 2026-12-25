@@ -4,12 +4,15 @@ import dev.imranishaq.commerce.core.model.AppError
 import dev.imranishaq.commerce.core.model.Money
 import dev.imranishaq.commerce.core.model.OrderId
 import dev.imranishaq.commerce.core.mvi.FieldStatus
+import dev.imranishaq.commerce.core.mvi.KeyedCommand
 import dev.imranishaq.commerce.core.mvi.MviStore
 import dev.imranishaq.commerce.core.mvi.ReduceResult
 import dev.imranishaq.commerce.core.mvi.Reducer
 import dev.imranishaq.commerce.core.mvi.ScreenPhase
 import dev.imranishaq.commerce.core.mvi.Store
 import dev.imranishaq.commerce.feature.checkout.api.CheckoutResult
+import dev.imranishaq.commerce.feature.checkout.domain.CheckCheckoutStockUseCase
+import dev.imranishaq.commerce.feature.checkout.domain.CheckoutDraftUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.CheckoutField
 import dev.imranishaq.commerce.feature.checkout.domain.LoadCheckoutSummaryUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.PlaceOrderUseCase
@@ -44,7 +47,7 @@ data class CheckoutState(
             return shipping?.let { subtotal + it.price } ?: subtotal
         }
     val canSubmit: Boolean
-        get() = !isPlacing && summary.lines.isNotEmpty() && shipping != null &&
+        get() = !isPlacing && summary.lines.isNotEmpty() && !summary.hasStockProblem && shipping != null &&
             CheckoutField.entries.all { checkoutFieldError(it, field(it).value) == null }
 
     fun field(field: CheckoutField): FieldValue = when (field) {
@@ -62,6 +65,7 @@ sealed interface CheckoutIntent {
     data class ShippingSelected(val id: String) : CheckoutIntent
     data object Submit : CheckoutIntent
     data class Succeeded(val orderId: OrderId) : CheckoutIntent
+    data class StockChanged(val summary: CheckoutSummary) : CheckoutIntent
     data class Failed(val error: AppError) : CheckoutIntent
 }
 
@@ -71,6 +75,9 @@ sealed interface CheckoutEffect {
 
 internal sealed interface CheckoutCommand {
     data object Load : CheckoutCommand
+    data class Remember(val draft: CheckoutDraft) : CheckoutCommand, KeyedCommand {
+        override val operationKey: String = "checkout.remember"
+    }
     data class Place(val draft: CheckoutDraft) : CheckoutCommand
 }
 
@@ -86,8 +93,8 @@ internal val checkoutReducer = Reducer<CheckoutState, CheckoutIntent, CheckoutCo
                 phase = if (intent.summary.lines.isEmpty()) ScreenPhase.Empty else ScreenPhase.Content,
             ),
         )
-        is CheckoutIntent.FieldChanged -> ReduceResult(state.with(intent.field, intent.value))
-        is CheckoutIntent.ShippingSelected -> ReduceResult(state.copy(shippingId = intent.id))
+        is CheckoutIntent.FieldChanged -> state.with(intent.field, intent.value).remembered()
+        is CheckoutIntent.ShippingSelected -> state.copy(shippingId = intent.id).remembered()
         CheckoutIntent.Submit -> if (!state.canSubmit) {
             ReduceResult(state)
         } else {
@@ -97,9 +104,27 @@ internal val checkoutReducer = Reducer<CheckoutState, CheckoutIntent, CheckoutCo
             state.copy(isPlacing = false, phase = ScreenPhase.Content),
             effects = listOf(CheckoutEffect.OpenOrder(intent.orderId)),
         )
+        is CheckoutIntent.StockChanged ->
+            ReduceResult(state.copy(summary = intent.summary, isPlacing = false, phase = ScreenPhase.Content))
         is CheckoutIntent.Failed ->
             ReduceResult(state.copy(isPlacing = false, phase = ScreenPhase.Failed(intent.error)))
     }
+}
+
+private fun CheckoutState.remembered() =
+    ReduceResult<CheckoutState, CheckoutCommand, CheckoutEffect>(this, listOf(CheckoutCommand.Remember(draft())))
+
+/** Fills the form from [draft]. A field that was left empty stays untouched, so it shows no error. */
+internal fun checkoutState(draft: CheckoutDraft?): CheckoutState {
+    if (draft == null) return CheckoutState()
+    val filled = mapOf(
+        CheckoutField.Name to draft.address.name,
+        CheckoutField.Street to draft.address.street,
+        CheckoutField.City to draft.address.city,
+        CheckoutField.PostalCode to draft.address.postalCode,
+    ).filterValues { it.isNotEmpty() }
+    val start = CheckoutState(shippingId = draft.shippingId, paymentMethodId = draft.paymentMethodId)
+    return filled.entries.fold(start) { state, (field, value) -> state.with(field, value) }
 }
 
 private fun CheckoutState.with(field: CheckoutField, value: String): CheckoutState {
@@ -121,16 +146,24 @@ private fun CheckoutState.draft() = CheckoutDraft(
 
 class CheckoutStore(
     loadSummary: LoadCheckoutSummaryUseCase,
+    checkStock: CheckCheckoutStockUseCase,
     placeOrder: PlaceOrderUseCase,
+    draft: CheckoutDraftUseCase,
 ) : Store<CheckoutState, CheckoutIntent, CheckoutEffect> {
     private val store = MviStore(
-        initialState = CheckoutState(),
+        initialState = checkoutState(draft()),
         reducer = checkoutReducer,
         commandHandler = { command, dispatch ->
             when (command) {
-                CheckoutCommand.Load -> dispatch(CheckoutIntent.SummaryLoaded(loadSummary()))
+                CheckoutCommand.Load -> {
+                    val summary = loadSummary()
+                    dispatch(CheckoutIntent.SummaryLoaded(summary))
+                    if (summary.lines.isNotEmpty()) dispatch(CheckoutIntent.SummaryLoaded(checkStock(summary)))
+                }
+                is CheckoutCommand.Remember -> draft.remember(command.draft)
                 is CheckoutCommand.Place -> when (val result = placeOrder(command.draft)) {
                     is CheckoutResult.Ok -> dispatch(CheckoutIntent.Succeeded(result.order.id))
+                    is CheckoutResult.StockChanged -> dispatch(CheckoutIntent.StockChanged(result.summary))
                     is CheckoutResult.Err -> dispatch(CheckoutIntent.Failed(result.error))
                 }
             }

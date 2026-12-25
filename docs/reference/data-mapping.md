@@ -49,7 +49,7 @@ Validation codes are stable identifiers such as `email.invalid` and `password.to
 
 ## Cart snapshot
 
-Adding a product to the cart copies `CartProductSnapshot` (id, title, `Money`) at that moment. The cart later shows the snapshot. It does not read the catalog module. A future sync can refresh the snapshot from the API inside `:feature:cart:data`.
+Adding a product to the cart copies `CartProductSnapshot` (id, title, `Money`) at that moment. The cart later shows the snapshot. It does not read the catalog module. Stock is not part of the snapshot, because it changes. The cart asks `StockSource` when it opens, when a new line arrives, and before checkout. A future sync can refresh the snapshot from the API inside `:feature:cart:data`.
 
 ## Serialization
 

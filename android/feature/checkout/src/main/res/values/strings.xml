@@ -7,6 +7,7 @@
     <string name="checkout_payment">Payment</string>
     <string name="checkout_summary">Your order</string>
     <string name="checkout_place">Place order</string>
+    <string name="checkout_stock_problem">Some items are no longer available in this quantity. Go back to your cart to change them.</string>
     <string name="field_name">Full name</string>
     <string name="field_street">Street address</string>
     <string name="field_city">City</string>

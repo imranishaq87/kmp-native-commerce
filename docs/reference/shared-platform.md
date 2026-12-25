@@ -4,7 +4,7 @@
 
 | Responsibility | Module |
 |---|---|
-| Identifiers, money, pages, errors | `:core:model` |
+| Identifiers, money, pages, errors, the stock contract | `:core:model` |
 | Reducer, store, effects | `:core:mvi` |
 | Route values and guard decisions | `:core:navigation` |
 | Repository interfaces and use cases | feature `:api` and `:domain` |

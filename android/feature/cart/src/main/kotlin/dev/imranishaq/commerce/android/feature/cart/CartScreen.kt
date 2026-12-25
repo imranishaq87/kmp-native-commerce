@@ -38,6 +38,7 @@ import dev.imranishaq.commerce.android.designsystem.PrimaryButton
 import dev.imranishaq.commerce.android.designsystem.ProductImage
 import dev.imranishaq.commerce.android.designsystem.QuantityStepper
 import dev.imranishaq.commerce.android.designsystem.R as DsR
+import dev.imranishaq.commerce.android.designsystem.StockNote
 import dev.imranishaq.commerce.android.designsystem.SummaryRow
 import dev.imranishaq.commerce.android.designsystem.VariantLabel
 import dev.imranishaq.commerce.android.designsystem.formatMoney
@@ -111,6 +112,7 @@ private fun CartRow(line: CartLineState, onOpen: () -> Unit, onStep: (Int) -> Un
                 Column {
                     Text(line.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = CommerceType.bodyStrong)
                     VariantLabel(line.variantLabel)
+                    StockNote(line.stockProblem)
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text(formatMoney(line.lineTotal), style = CommerceType.bodyStrong)
@@ -131,6 +133,19 @@ private fun CartTotal(state: CartState, onCheckout: () -> Unit) {
                 CommerceType.bodyStrong,
             )
         }
-        PrimaryButton(stringResource(R.string.cart_checkout), onCheckout, Modifier.fillMaxWidth())
+        if (state.hasStockProblem) {
+            Text(
+                stringResource(R.string.cart_stock_problem),
+                color = MaterialTheme.colorScheme.error,
+                style = CommerceType.bodySmall,
+            )
+        }
+        PrimaryButton(
+            stringResource(R.string.cart_checkout),
+            onCheckout,
+            Modifier.fillMaxWidth(),
+            enabled = state.canCheckOut,
+            loading = state.isCheckingStock,
+        )
     }
 }
