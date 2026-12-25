@@ -27,6 +27,7 @@ The layout matches the documentation standard used for this project: reference d
 - [Design system](reference/design-system.md)
 - [Navigation](reference/navigation.md)
 - [Data mapping](reference/data-mapping.md)
+- [Store API](reference/store-api.md)
 - [Mock API](reference/mock-api.md)
 - [Offline, accessibility, localization](reference/product-quality.md)
 - [CI, performance, observability](reference/delivery.md)

@@ -10,10 +10,7 @@ import dev.imranishaq.commerce.core.model.StockSource
 import dev.imranishaq.commerce.core.model.VariantId
 import dev.imranishaq.commerce.core.model.stockProblem
 import dev.imranishaq.commerce.core.network.ApiResult
-import dev.imranishaq.commerce.core.network.HttpStatusException
 import dev.imranishaq.commerce.core.network.MockScenario
-import dev.imranishaq.commerce.core.network.MockScenarioFixture
-import dev.imranishaq.commerce.core.network.runApiCall
 import dev.imranishaq.commerce.core.security.EpochClock
 import dev.imranishaq.commerce.feature.checkout.api.CheckoutRepository
 import dev.imranishaq.commerce.feature.checkout.api.CheckoutResult
@@ -30,7 +27,7 @@ internal class CheckoutRepositoryImpl(
     private val database: CommerceDatabase,
     private val clock: EpochClock,
     private val stock: StockSource,
-    private val scenario: MockScenario,
+    private val orders: OrderApi,
 ) : CheckoutRepository {
     private val queries = database.commerceQueries
     private val draft = MutableStateFlow<CheckoutDraft?>(null)
@@ -63,32 +60,29 @@ internal class CheckoutRepositoryImpl(
         )
     }
 
+    /** Returns why [lines] cannot be ordered now, or null when stock covers them. */
+    private suspend fun refusal(lines: List<CartLine>): CheckoutResult? =
+        when (val result = stock.available(lines.mapTo(mutableSetOf()) { VariantId(it.variantId) })) {
+            is StockResult.Failed -> CheckoutResult.Err(result.error)
+            is StockResult.Known ->
+                lines.toSummary().marked(result.levels).takeIf { it.hasStockProblem }?.let(CheckoutResult::StockChanged)
+        }
+
     override suspend fun placeOrder(draft: CheckoutDraft): CheckoutResult {
         val lines = queries.selectCart().executeAsList()
         if (lines.isEmpty()) return CheckoutResult.Err(AppError.Unexpected)
         val currency = lines.first().currency
         val shipping = fixtureShipping(currency).firstOrNull { it.id == draft.shippingId }
             ?: return CheckoutResult.Err(AppError.Unexpected)
-        when (val result = stock.available(lines.mapTo(mutableSetOf()) { VariantId(it.variantId) })) {
-            is StockResult.Failed -> return CheckoutResult.Err(result.error)
-            is StockResult.Known -> {
-                val checked = lines.toSummary().marked(result.levels)
-                if (checked.hasStockProblem) return CheckoutResult.StockChanged(checked)
+        refusal(lines)?.let { return it }
+        val total = lines.sumOf { it.priceMinor * it.quantity } + shipping.price.minor
+        when (val accepted = orders.accepts(lines.associate { it.variantId to it.quantity.toInt() })) {
+            is ApiResult.Failure -> return CheckoutResult.Err(accepted.error)
+            // The store changed after the first check, so read it again to show which line is short.
+            is ApiResult.Success -> if (!accepted.value) {
+                return refusal(lines) ?: CheckoutResult.Err(AppError.Unexpected)
             }
         }
-        val total = lines.sumOf { it.priceMinor * it.quantity } + shipping.price.minor
-        val fixture = MockScenarioFixture(
-            scenario = scenario,
-            successBody = """{"ok":true}""",
-            emptyBody = """{"ok":true}""",
-            validationBody = """{"fields":[{"field":"street","code":"street.tooShort"}]}""",
-        )
-        val remote = runApiCall(retryReads = false) {
-            val response = fixture.execute()
-            if (response.status !in 200..299) throw HttpStatusException(response.status, response.body)
-            response.body
-        }
-        if (remote is ApiResult.Failure) return CheckoutResult.Err(remote.error)
         val now = clock.nowEpochSeconds()
         val orderId = "order-$now"
         database.transaction {
@@ -122,8 +116,8 @@ private fun fixtureShipping(currency: String) = listOf(
     ShippingOption("express", Money(1200, currency), minDays = 1, maxDays = 2),
 )
 
-fun checkoutDataModule(scenario: MockScenario = MockScenario.Success): Module = module {
-    single<CheckoutRepository> {
-        CheckoutRepositoryImpl(get(), get<EpochClock>(), get(), scenario)
-    }
+/** Uses the online store. A [fixture] scenario replaces it with an offline answer. */
+fun checkoutDataModule(fixture: MockScenario? = null): Module = module {
+    single<OrderApi> { if (fixture == null) ShopOrderApi(get()) else FixtureOrderApi(fixture) }
+    single<CheckoutRepository> { CheckoutRepositoryImpl(get(), get<EpochClock>(), get(), get()) }
 }

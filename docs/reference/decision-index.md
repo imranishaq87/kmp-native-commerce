@@ -19,5 +19,7 @@ Records use the Nygard shape: context, decision, consequences. Accepted records 
 | [0013](../decisions/0013-swift-state-bridge.md) | Accepted | Hand-written Swift `StateFlow` collector |
 | [0014](../decisions/0014-application-identity.md) | Accepted | Provisional application id and OS floors |
 | [0015](../decisions/0015-ktor-client.md) | Accepted | Ktor 3 as the HTTP client |
+| [0016](../decisions/0016-demo-store-api.md) | Accepted | mock.shop as the demo store API |
+| [0017](../decisions/0017-coil.md) | Accepted | Coil for Android product photos |
 
 Linked from [architecture](../architecture.md).

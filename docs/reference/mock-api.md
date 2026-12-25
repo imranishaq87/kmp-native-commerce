@@ -2,6 +2,8 @@
 
 The mock is an in-process implementation of the same internal API interfaces the remote implementation will use. Feature presenters and use cases bind to repositories, not to the mock. Replacing it is a `:bootstrap` binding change.
 
+Sign-in always uses it. The catalog, stock, and order check use the online [store API](store-api.md), and use this fixture only when `storeFixture` is set in `:bootstrap`.
+
 This fixture does not authenticate a person, authorize an action, or protect a payment. See [security](security.md).
 
 ## Contracts
