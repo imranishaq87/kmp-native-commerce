@@ -2,11 +2,11 @@
 
 ## Current objective
 
-The owner approved fixing the reproduced bugs and then rebuilding the UI on both platforms. The owner then asked for size and color options through cart, checkout, and orders. All of it is committed on the local branch `feature/native-ui-and-variants` and waits for owner review. The branch is not pushed.
+The owner approved fixing the reproduced bugs and then rebuilding the UI on both platforms. The owner then asked for size and color options through cart, checkout, and orders. All of it is on the branch `feature/native-ui-and-variants` and waits for owner review in [pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1).
 
 ## Active phase
 
-UI rebuild and product variants review. The CI workflow is on `main`. It has not run on this branch.
+UI rebuild and product variants review. The owner chose to work without CI. The workflow is disabled on GitHub, so run the checks in [testing](testing.md) before a merge.
 
 ## Open questions
 
