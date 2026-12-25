@@ -36,6 +36,7 @@ Found and fixed during this work: the iOS refresh action kept the old tab shell 
 - Store API: `GraphQlClient` in `:core:network`, `ShopCatalogApi`, and `ShopOrderApi`. The fixture stays behind `storeFixture` in `CommerceBootstrap`. See [store API](../../reference/store-api.md)
 - Photos: Coil on Android ([ADR 0017](../../decisions/0017-coil.md)), a small loader on iOS. Android now has the internet permission
 - Cart: an item in a new currency replaces lines in the old one. Before, a US dollar line saved from the fixture made the app crash when a store item was added
+- Android Release builds use R8 and resource shrinking, set in the `commerce.android.application` build plugin
 - `Money` accepts CAD. A pull to refresh also loads missing categories
 - Checkout form: `CheckoutRepository` remembers the draft in memory. A placed order and the end of the session forget it
 - Stock: `StockSource` in `:core:model`, implemented in `:feature:catalog:data` and connected in `:bootstrap`. `CheckoutResult.StockChanged` reports a refused order
@@ -54,7 +55,7 @@ No Gradle module was added. Coil is the only new library.
 
 ## Git status
 
-[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`.
+[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`. R8 on Android and the Release checks are on the branch `feature/android-r8`.
 
 ## Tests and builds
 
@@ -62,6 +63,8 @@ No Gradle module was added. Coil is the only new library.
 |---|---|
 | `./gradlew allTests testAndroidHostTest :androidApp:assembleDebug` | BUILD SUCCESSFUL. 87 tests on the JVM and 92 on the iOS simulator, 0 failures |
 | `xcodebuild` with the CI arguments | Succeeded |
+| `./gradlew :androidApp:assembleRelease` | BUILD SUCCESSFUL. 2.1 MB with R8, 12.3 MB without. Unsigned |
+| `xcodebuild -configuration Release`, simulator and iPhone | Succeeded. The iPhone build was not signed or run |
 
 Manual checks on the iPhone 17 iOS 26.5 simulator and an Android API 36.1 emulator: sign in, search, wishlist, cart, checkout, order, order link, cart link, product link (warm, cold, and held through login), logout, and dark mode. Android also: category filter, scrolling to the last page, field errors, 1.6 text scale, and rotation during checkout. The migration ran on an iOS install that held a version 1 cart, and the cart survived.
 
@@ -75,7 +78,11 @@ Store API on Android: home, all pages, a category, search inside a category, a s
 
 iOS without a connection, simulated by failing every request with the system's "not connected" error: a start with saved products and photos, a start with nothing saved, an unsaved product, an order refused and then placed, and "Try again" after the connection returned. On both platforms, photos that failed to load stayed blank after the connection returned. They now try again while on screen, and came back without a tap.
 
-Not run: SwiftLint, Detekt, Ktlint, coverage, UI tests (none exist), a Release build, a physical device, iPad or tablet layouts, iOS 16, TalkBack or VoiceOver, right-to-left layout, the migration from schema 1 on Android.
+Release builds on the same simulator and emulator: sign in, a product link, an order, a restart that kept the login, search, a start without a connection, and logout. Android was a new install, signed with the debug key outside the repository.
+
+Android Release with R8, also: an update over the build without R8 that kept the login and cart, rotation during checkout, an order refused without a connection and then placed, an unknown product link, a restore after the system stopped the app, a category, the wishlist, and orders. Creating an account was not checked.
+
+Not run: SwiftLint, Detekt, Ktlint, coverage, UI tests (none exist), a physical device, iPad or tablet layouts, iOS 16, TalkBack or VoiceOver, right-to-left layout, the migration from schema 1 on Android.
 
 GitHub Actions ran once on the pull request. The Android job passed. The iOS job never started, because GitHub had no free macOS runner. CI is now disabled by the owner's choice.
 
@@ -97,7 +104,7 @@ GitHub Actions ran once on the pull request. The Android job passed. The iOS job
 
 ## Remaining
 
-The known issues above, in the order the owner chooses. Physical devices, a Release build, and a real Shopify store have not been tried.
+The known issues above, in the order the owner chooses. Physical devices and a real Shopify store have not been tried. A store release still needs signing on both platforms.
 
 ## Next starting point
 
