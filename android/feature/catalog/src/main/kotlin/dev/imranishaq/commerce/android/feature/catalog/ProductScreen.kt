@@ -147,7 +147,7 @@ private fun ProductContent(
             Alignment.CenterVertically,
         ) {
             Price(variant.price, variant.compareAtPrice)
-            Row(horizontalArrangement = Arrangement.spacedBy(CommerceSpace.xs)) {
+            if (details.reviewCount > 0) Row(horizontalArrangement = Arrangement.spacedBy(CommerceSpace.xs)) {
                 Rating(details.rating)
                 Text(
                     pluralStringResource(R.plurals.review_count, details.reviewCount, details.reviewCount),
@@ -158,7 +158,7 @@ private fun ProductContent(
         }
         Text(product.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = CommerceType.body)
         state.choices.forEach { OptionPicker(it) { value -> onSelect(it.name, value) } }
-        SectionCard {
+        if (details.highlights.isNotEmpty()) SectionCard {
             Text(stringResource(R.string.product_details), style = CommerceType.bodyStrong)
             details.highlights.forEach { InfoRow(DsR.drawable.ic_check, it) }
         }

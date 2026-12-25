@@ -36,9 +36,12 @@ data class Cart(
     }
 }
 
+/**
+ * One order has one currency. Lines in another one were saved before the store changed, and can no
+ * longer be bought, so they make way for the new item.
+ */
 fun Cart.add(snapshot: CartProductSnapshot): Cart {
-    val existingCurrency = lines.firstOrNull()?.snapshot?.price?.currency
-    require(existingCurrency == null || existingCurrency == snapshot.price.currency) { "Mixed currencies" }
+    val lines = lines.filter { it.snapshot.price.currency == snapshot.price.currency }
     val current = lines.firstOrNull { it.snapshot.variantId == snapshot.variantId }
     val next = if (current == null) {
         lines + CartLine(snapshot, 1)

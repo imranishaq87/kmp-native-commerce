@@ -1,6 +1,6 @@
 package dev.imranishaq.commerce.core.model
 
-private val ISO_4217 = setOf("USD", "EUR", "GBP")
+private val ISO_4217 = setOf("USD", "EUR", "GBP", "CAD")
 
 data class Money(
     val minor: Long,

@@ -8,7 +8,9 @@ import dev.imranishaq.commerce.core.model.ProductId
 import dev.imranishaq.commerce.core.navigation.AppRoute
 import dev.imranishaq.commerce.core.navigation.PendingRoute
 import dev.imranishaq.commerce.core.navigation.parseDeepLink
+import dev.imranishaq.commerce.core.network.GraphQlClient
 import dev.imranishaq.commerce.core.network.HttpClientHolder
+import dev.imranishaq.commerce.core.network.MockScenario
 import dev.imranishaq.commerce.core.security.EpochClock
 import dev.imranishaq.commerce.core.security.SecureTokenStore
 import dev.imranishaq.commerce.core.security.SessionController
@@ -58,6 +60,12 @@ import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+
+/** A public demo store that needs no key. See docs/reference/store-api.md to use a real one. */
+private const val STORE_API_URL = "https://mock.shop/api"
+
+/** Set a scenario, such as `MockScenario.Success`, to run on bundled data without a network. */
+private val storeFixture: MockScenario? = null
 
 expect class BootstrapConfig
 
@@ -127,16 +135,17 @@ internal expect fun platformTokenStore(config: BootstrapConfig): SecureTokenStor
 @OptIn(ExperimentalTime::class)
 private fun bootstrapModule(config: BootstrapConfig) = module {
     single { HttpClientHolder() }
+    single { GraphQlClient(get<HttpClientHolder>().jsonPost(STORE_API_URL)) }
     single<CommerceDatabase> { createDatabase(platformDriverFactory(config)) }
     single<SecureTokenStore> { platformTokenStore(config) }
     single<EpochClock> { EpochClock { Clock.System.now().epochSeconds } }
     single { SessionController(get(), get<EpochClock>()::nowEpochSeconds) }
     includes(
         dev.imranishaq.commerce.feature.auth.data.authDataModule(),
-        dev.imranishaq.commerce.feature.catalog.data.catalogDataModule(),
+        dev.imranishaq.commerce.feature.catalog.data.catalogDataModule(storeFixture),
         dev.imranishaq.commerce.feature.cart.data.cartDataModule(),
         dev.imranishaq.commerce.feature.wishlist.data.wishlistDataModule(),
-        dev.imranishaq.commerce.feature.checkout.data.checkoutDataModule(),
+        dev.imranishaq.commerce.feature.checkout.data.checkoutDataModule(storeFixture),
         dev.imranishaq.commerce.feature.orders.data.ordersDataModule(),
         dev.imranishaq.commerce.feature.profile.data.profileDataModule(),
     )

@@ -31,6 +31,8 @@ Logout and expiry both call `clear()` and drop the signed-in stacks. The unfinis
 - Inputs are validated in the domain layer before they are stored or sent.
 - Certificate pinning is out of scope until a real host exists. Pinning a mock host would pretend there is a production channel.
 
+The store API receives search words, product ids, and quantities. It receives no name, email, address, or password.
+
 ## Client and server
 
 | Concern | Client | Server |

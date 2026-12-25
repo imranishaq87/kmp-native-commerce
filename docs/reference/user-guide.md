@@ -14,7 +14,7 @@ Log out from Profile. The token is cleared and the signed-in screens close. The 
 
 ## Shop
 
-Home lists 13 fixture products in five categories, with a featured product and a row of sale items. More products load as you scroll, and pulling down refreshes. Search and the category chips narrow the list. The heart on a product saves it to the wishlist. Open a product to see its price, rating, details, and stock, then add it to the cart.
+Home lists the products of the online demo store, with a featured product and the store's categories. The first page is kept on the device and shown when there is no connection. More products load as you scroll, and pulling down refreshes. Search and the category chips narrow the list. The heart on a product saves it to the wishlist. Open a product to see its photos, price, sizes, colors, and stock, then add it to the cart.
 
 The Cart tab shows how many items are waiting. Cart lines can change quantity, and the bin at a quantity of one removes the line. A line that is sold out or above the stock left is marked, and checkout stays off until it is changed or removed. Stock is checked again before an order is placed. Checkout asks for a name, street, city, and postal code, offers standard or express delivery, and places a simulated order with the fixture card. Going back to the cart keeps the address and delivery choice until the order is placed, the shopper logs out, or the app closes. The order then opens. Orders keep their items, delivery cost, and address, and stay listed under Profile.
 

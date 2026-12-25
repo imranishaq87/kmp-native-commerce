@@ -17,7 +17,7 @@ No test has been run. This page defines what must exist before a slice is called
 
 Tests use `runTest` and a test dispatcher. Flow assertions use Turbine where a flow is the subject. Reducer tests call `reduce` directly and do not start coroutines.
 
-A price test must show that line totals use integer minor units and a single currency. Mixed currencies in one cart fail with a domain error.
+A price test must show that line totals use integer minor units and a single currency. Adding an item in a new currency replaces the lines in the old one.
 
 ## Android
 

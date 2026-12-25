@@ -45,5 +45,6 @@ private fun isOffline(throwable: Throwable): Boolean {
     return name.contains("UnresolvedAddress") ||
         name.contains("UnknownHost") ||
         name.contains("ConnectException") ||
+        name.contains("DarwinHttpRequest") ||
         throwable.message.orEmpty().contains("offline", ignoreCase = true)
 }
