@@ -5,7 +5,6 @@ import dev.imranishaq.commerce.core.model.ProductId
 import dev.imranishaq.commerce.core.model.VariantId
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class CartMathTest {
     private val sage = snapshot("mug-sage", 1999)
@@ -33,10 +32,10 @@ class CartMathTest {
     }
 
     @Test
-    fun `mixed currencies leave the cart unchanged`() {
-        val cart = Cart(emptyList()).add(sage)
-        assertFailsWith<IllegalArgumentException> { cart.add(snapshot("mug-ink", 100, "EUR")) }
-        assertEquals(1, cart.lines.size)
+    fun `an item in a new currency replaces lines in the old one`() {
+        val cart = Cart(emptyList()).add(sage).add(clay).add(snapshot("mug-ink", 100, "CAD"))
+        assertEquals(listOf("ink"), cart.lines.map { it.snapshot.variantLabel })
+        assertEquals(Money(100, "CAD"), cart.total())
     }
 
     @Test

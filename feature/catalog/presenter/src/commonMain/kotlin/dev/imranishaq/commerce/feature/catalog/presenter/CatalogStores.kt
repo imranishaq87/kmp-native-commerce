@@ -31,7 +31,8 @@ data class CatalogItem(
     val price: Money,
     val compareAtPrice: Money? = null,
     val discountPercent: Int? = null,
-    val rating: Double = 0.0,
+    /** Null when nobody has rated the product. */
+    val rating: Double? = null,
     val imageKey: String = "",
     val featured: Boolean = false,
     val hasPriceRange: Boolean = false,
@@ -93,10 +94,7 @@ internal val catalogReducer = Reducer<CatalogState, CatalogIntent, CatalogComman
     when (intent) {
         CatalogIntent.Appear -> if (state.phase == ScreenPhase.Idle) load(state) else ReduceResult(state)
         CatalogIntent.Retry -> load(state)
-        CatalogIntent.Refresh -> ReduceResult(
-            state.copy(phase = ScreenPhase.Refreshing),
-            commands = listOf(CatalogCommand.Load(1, state.filter)),
-        )
+        CatalogIntent.Refresh -> load(state).copy(state = state.copy(phase = ScreenPhase.Refreshing))
         is CatalogIntent.QueryChanged ->
             applyFilter(state, state.filter.copy(query = intent.value), SEARCH_DEBOUNCE_MS)
         is CatalogIntent.CategorySelected -> applyFilter(state, state.filter.copy(categoryId = intent.id), 0)
@@ -119,6 +117,7 @@ internal val catalogReducer = Reducer<CatalogState, CatalogIntent, CatalogComman
     }
 }
 
+/** Categories load again until they arrive, for example after a start without a network. */
 private fun load(state: CatalogState): CatalogReduceResult {
     val page = CatalogCommand.Load(1, state.filter)
     return ReduceResult(
@@ -202,7 +201,7 @@ private fun Product.toItem() = CatalogItem(
     price = price,
     compareAtPrice = details.compareAtPrice,
     discountPercent = discountPercent,
-    rating = details.rating,
+    rating = details.rating.takeIf { details.reviewCount > 0 },
     imageKey = details.imageKey,
     featured = details.featured,
     hasPriceRange = hasPriceRange,

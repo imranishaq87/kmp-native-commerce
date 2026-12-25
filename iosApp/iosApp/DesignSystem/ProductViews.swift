@@ -1,7 +1,8 @@
 import CommerceKit
 import SwiftUI
 
-/// Square crop of a bundled fixture image. An unknown key shows a neutral placeholder.
+/// Square crop of a product image. `imageKey` is an https address or the name of a bundled image.
+/// A neutral placeholder shows until a photo has loaded, and stays when there is none.
 struct ProductImage: View {
     let imageKey: String
     var cornerRadius = Corner.medium
@@ -18,9 +19,45 @@ struct ProductImage: View {
     @ViewBuilder private var artwork: some View {
         if let image = UIImage(named: "product_\(imageKey)") {
             Image(uiImage: image).resizable().scaledToFill()
+        } else if imageKey.hasPrefix("https://"), let url = URL(string: imageKey) {
+            RemoteImage(url: url)
         } else {
-            Image(systemName: "bag").foregroundStyle(.textSecondary)
+            ImagePlaceholder()
         }
+    }
+}
+
+private struct ImagePlaceholder: View {
+    var body: some View {
+        Image(systemName: "bag").foregroundStyle(.textSecondary)
+    }
+}
+
+/// Loads a photo while it is on screen. A photo that was already shown appears at once.
+private struct RemoteImage: View {
+    let url: URL
+    @State private var loaded: (url: URL, image: UIImage)?
+
+    private static let cache = NSCache<NSURL, UIImage>()
+
+    var body: some View {
+        Group {
+            if let image = Self.cache.object(forKey: url as NSURL) ?? (loaded?.url == url ? loaded?.image : nil) {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                ImagePlaceholder()
+            }
+        }
+        .task(id: url) { await load() }
+    }
+
+    private func load() async {
+        guard Self.cache.object(forKey: url as NSURL) == nil else { return }
+        let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
+              let image = await UIImage(data: data)?.byPreparingForDisplay() else { return }
+        Self.cache.setObject(image, forKey: url as NSURL)
+        loaded = (url, image)
     }
 }
 

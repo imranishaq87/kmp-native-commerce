@@ -79,26 +79,37 @@ internal data class CategoryDto(
     val name: String,
 )
 
+/** [product] accepts the id of a product or of one of its variants. [stock] answers every id it is given. */
+internal interface CatalogApi {
+    suspend fun page(page: Int, pageSize: Int, filter: CatalogFilter): ApiResult<PageDto<ProductDto>>
+
+    suspend fun product(id: String): ApiResult<ProductDto>
+
+    suspend fun stock(ids: Set<String>): ApiResult<List<StockDto>>
+
+    suspend fun categories(): ApiResult<List<CategoryDto>>
+}
+
+/** Offline fixture with the same operations as the online store. */
 internal class MockCatalogApi(
     private val scenario: MockScenario = MockScenario.Success,
-) {
-    suspend fun page(page: Int, pageSize: Int, filter: CatalogFilter): ApiResult<PageDto<ProductDto>> {
+) : CatalogApi {
+    override suspend fun page(page: Int, pageSize: Int, filter: CatalogFilter): ApiResult<PageDto<ProductDto>> {
         val matches = if (scenario == MockScenario.Empty) emptyList() else fixtureProducts.filter { it.matches(filter) }
         val start = ((page - 1) * pageSize).coerceAtLeast(0)
         val body = PageDto(matches.drop(start).take(pageSize), page, pageSize, matches.size)
         return respond(PageDto.serializer(ProductDto.serializer()), body)
     }
 
-    /** [id] names a product or one of its variants. */
-    suspend fun product(id: String): ApiResult<ProductDto> {
+    override suspend fun product(id: String): ApiResult<ProductDto> {
         val match = fixtureProducts.firstOrNull { it.isNamedBy(id) } ?: return ApiResult.Failure(AppError.NotFound)
         return respond(ProductDto.serializer(), match)
     }
 
-    suspend fun stock(ids: Set<String>): ApiResult<List<StockDto>> =
+    override suspend fun stock(ids: Set<String>): ApiResult<List<StockDto>> =
         respond(ListSerializer(StockDto.serializer()), ids.map { StockDto(it, fixtureStock(it)) })
 
-    suspend fun categories(): ApiResult<List<CategoryDto>> =
+    override suspend fun categories(): ApiResult<List<CategoryDto>> =
         respond(ListSerializer(CategoryDto.serializer()), fixtureCategories)
 
     /** Round-trips the body through JSON so the fixture exercises the same decoding as a server. */
@@ -123,7 +134,7 @@ private fun ProductDto.matches(filter: CatalogFilter): Boolean {
 private fun ProductDto.isNamedBy(id: String): Boolean = this.id == id || variants.any { it.id == id }
 
 internal class CatalogRepositoryImpl(
-    private val api: MockCatalogApi,
+    private val api: CatalogApi,
     private val database: CommerceDatabase,
     private val clock: EpochClock,
 ) : CatalogRepository {
@@ -180,7 +191,7 @@ internal class CatalogRepositoryImpl(
     }
 }
 
-internal class CatalogStockSource(private val api: MockCatalogApi) : StockSource {
+internal class CatalogStockSource(private val api: CatalogApi) : StockSource {
     override suspend fun available(ids: Set<VariantId>): StockResult =
         when (val result = api.stock(ids.mapTo(mutableSetOf()) { it.value })) {
             is ApiResult.Success -> {
@@ -266,7 +277,9 @@ private fun ProductDto.toRow(position: Int, savedAt: Long) = CatalogProduct(
     savedAtEpochSeconds = savedAt,
 )
 
-fun catalogDataModule(scenario: MockScenario = MockScenario.Success): Module = module {
-    single<CatalogRepository> { CatalogRepositoryImpl(MockCatalogApi(scenario), get(), get()) }
-    single<StockSource> { CatalogStockSource(MockCatalogApi(scenario)) }
+/** Uses the online store. A [fixture] scenario replaces it with bundled offline data. */
+fun catalogDataModule(fixture: MockScenario? = null): Module = module {
+    single<CatalogApi> { if (fixture == null) ShopCatalogApi(get()) else MockCatalogApi(fixture) }
+    single<CatalogRepository> { CatalogRepositoryImpl(get(), get(), get()) }
+    single<StockSource> { CatalogStockSource(get()) }
 }

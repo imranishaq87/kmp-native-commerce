@@ -6,6 +6,7 @@ import dev.imranishaq.commerce.core.model.AppError
 import dev.imranishaq.commerce.core.model.StockProblem
 import dev.imranishaq.commerce.core.model.StockResult
 import dev.imranishaq.commerce.core.model.StockSource
+import dev.imranishaq.commerce.core.network.ApiResult
 import dev.imranishaq.commerce.core.network.MockScenario
 import dev.imranishaq.commerce.core.security.EpochClock
 import dev.imranishaq.commerce.feature.checkout.api.CheckoutResult
@@ -29,8 +30,8 @@ class VariantOrderTest {
         queries.upsertCart("sku-11-natural-large", "sku-11", "Tote", "Natural · Large", 4200, "USD", 2, "tote_natural")
     }
 
-    private fun repository(stock: StockSource) =
-        CheckoutRepositoryImpl(database, EpochClock { 7 }, stock, MockScenario.Success)
+    private fun repository(orders: OrderApi = FixtureOrderApi(MockScenario.Success), stock: StockSource) =
+        CheckoutRepositoryImpl(database, EpochClock { 7 }, stock, orders)
 
     private fun assertNothingOrdered() {
         assertEquals(0, queries.selectOrders().executeAsList().size)
@@ -64,6 +65,21 @@ class VariantOrderTest {
         assertEquals(listOf(null, StockProblem.OnlyLeft(1)), refused.summary.lines.map { it.stockProblem })
         assertEquals(refused.summary, repository.checkStock(repository.summary()))
         assertEquals(draft, repository.rememberedDraft())
+        assertNothingOrdered()
+    }
+
+    @Test
+    fun `an order the store does not accept is refused`() = runTest {
+        val refusing = object : OrderApi {
+            override suspend fun accepts(quantities: Map<String, Int>) = ApiResult.Success(false)
+        }
+        val levels = ArrayDeque(listOf(2, 1))
+        val repository = repository(refusing) { ids ->
+            val level = levels.removeFirst()
+            StockResult.Known(ids.associateWith { level })
+        }
+        val refused = assertIs<CheckoutResult.StockChanged>(repository.placeOrder(draft))
+        assertEquals(StockProblem.OnlyLeft(1), refused.summary.lines.last().stockProblem)
         assertNothingOrdered()
     }
 

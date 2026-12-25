@@ -12,6 +12,8 @@ The cart and checkout now check stock. The cart marks a line that is sold out or
 
 Going back from checkout to the cart now keeps the address and delivery choice. Both platforms lost them before.
 
+Products, photos, categories, search, and stock now come from the public demo store mock.shop. An order is checked with its cart and then saved on the device. Sign-in is still the fixture.
+
 Fixed and retested in the running apps:
 
 - Android crash when placing an order, and on a cold order link
@@ -31,6 +33,10 @@ Found and fixed during this work: the iOS refresh action kept the old tab shell 
 
 ## Changed
 
+- Store API: `GraphQlClient` in `:core:network`, `ShopCatalogApi`, and `ShopOrderApi`. The fixture stays behind `storeFixture` in `CommerceBootstrap`. See [store API](../../reference/store-api.md)
+- Photos: Coil on Android ([ADR 0017](../../decisions/0017-coil.md)), a small loader on iOS. Android now has the internet permission
+- Cart: an item in a new currency replaces lines in the old one. Before, a US dollar line saved from the fixture made the app crash when a store item was added
+- `Money` accepts CAD. A pull to refresh also loads missing categories
 - Checkout form: `CheckoutRepository` remembers the draft in memory. A placed order and the end of the session forget it
 - Stock: `StockSource` in `:core:model`, implemented in `:feature:catalog:data` and connected in `:bootstrap`. `CheckoutResult.StockChanged` reports a refused order
 - Catalog fixture: 13 products in five categories. Products that differed only by color are now one product with a color option, so the old ids `sku-2`, `sku-14` to `sku-20`, and `sku-22` to `sku-24` no longer exist
@@ -44,17 +50,17 @@ Found and fixed during this work: the iOS refresh action kept the old tab shell 
 - `tools/generate_artwork.py` writes the product images and icons
 - Reference docs, README, and `testing.md`
 
-No Gradle module and no third-party library was added.
+No Gradle module was added. Coil is the only new library.
 
 ## Git status
 
-[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. The stock check is on the branch `feature/stock-check`, pushed and open as a pull request into `main`.
+[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. The store API is on the local branch `feature/mock-shop-api`, uncommitted.
 
 ## Tests and builds
 
 | Command | Result |
 |---|---|
-| `./gradlew allTests testAndroidHostTest :androidApp:assembleDebug` | BUILD SUCCESSFUL. 75 tests on the JVM and 79 on the iOS simulator, 0 failures |
+| `./gradlew allTests testAndroidHostTest :androidApp:assembleDebug` | BUILD SUCCESSFUL. 87 tests on the JVM and 92 on the iOS simulator, 0 failures |
 | `xcodebuild` with the CI arguments | Succeeded |
 
 Manual checks on the iPhone 17 iOS 26.5 simulator and an Android API 36.1 emulator: sign in, search, wishlist, cart, checkout, order, order link, cart link, product link (warm, cold, and held through login), logout, and dark mode. Android also: category filter, scrolling to the last page, field errors, 1.6 text scale, and rotation during checkout. The migration ran on an iOS install that held a version 1 cart, and the cart survived.
@@ -65,18 +71,21 @@ Stock on both platforms: a line above stock, checkout blocked until it is reduce
 
 Checkout form on both platforms: the address and express delivery are still there after going back to the cart, and gone after logging out and in. Empty after a placed order was checked by hand on Android.
 
+Store API on Android: home, all pages, a category, search inside a category, a sold-down item (3 left), an order refused without a connection and then placed, an unknown product link, and a start without a connection. On iOS: home, search, a product, and an order. On both: adding a store item to a cart that held an old US dollar line. Photo loading without a connection was not checked on iOS.
+
 Not run: SwiftLint, Detekt, Ktlint, coverage, UI tests (none exist), a Release build, a physical device, iPad or tablet layouts, iOS 16, TalkBack or VoiceOver, right-to-left layout, the migration from schema 1 on Android.
 
 GitHub Actions ran once on the pull request. The Android job passed. The iOS job never started, because GitHub had no free macOS runner. CI is now disabled by the owner's choice.
 
 ## Known issues
 
-- A cart line saved before variants has no option label. If its product was merged, tapping the line shows "We couldn't find that item". It can still be bought or removed.
 - The wishlist saves the product, not the chosen variant.
-- Fixture stock is fixed and is not reserved. A real server must check again when it places the order.
+- The demo store belongs to Shopify and can change or stop. `storeFixture` switches to offline data.
+- A cart line or wishlist item saved from the old fixture cannot be opened. The cart shows the line as out of stock, and adding an item in Canadian dollars removes it.
+- A real Shopify store has not been tried.
+- Demo store stock is fixed and is not reserved. A real server must check again when it places the order.
 - The product screen does not limit how many are added. The cart marks the line instead.
-- Product images are bundled. Remote images need an image-library ADR.
-- `SessionController.expire()` has no caller, and `HttpClientHolder` is not used by any feature.
+- `SessionController.expire()` has no caller, so an expired session is not handled while the app is open.
 - Several store command handlers still let a thrown exception abort the iOS process.
 - Repositories, migrations, and the wishlist, orders, and profile stores have no automated tests.
 - Logout keeps the local cart and wishlist for the same shopper.
@@ -86,8 +95,8 @@ GitHub Actions ran once on the pull request. The Android job passed. The iOS job
 
 ## Remaining
 
-Owner review and merge of the stock check. After that, the known issues above in the order the owner chooses.
+Owner review of the store API, then commit it. After that, the known issues above in the order the owner chooses.
 
 ## Next starting point
 
-Open `core/model/src/commonMain/kotlin/dev/imranishaq/commerce/core/model/Stock.kt`, then review `cartReducer` in `CartStore.kt` and `placeOrder` in `CheckoutData.kt`, which use it.
+Open `feature/catalog/data/src/commonMain/kotlin/dev/imranishaq/commerce/feature/catalog/data/ShopCatalogApi.kt`, then review `ShopCatalogMapper.kt` beside it and `OrderApi.kt` in `:feature:checkout:data`.
