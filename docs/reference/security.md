@@ -47,4 +47,4 @@ Payment-card handling is not part of the first checkout slice. Checkout records 
 
 ## Binary hardening
 
-Release hardening (R8 on Android, symbol stripping on iOS) is specified when release builds exist. It is not a substitute for the token boundary above.
+Android Release builds use R8 to shrink and rename code and to drop unused resources. The libraries ship the keep rules they need, and the app adds none. Keep `androidApp/build/outputs/mapping/release/mapping.txt` for every published version, because crash reports cannot be read without it. Symbol stripping on iOS is not reviewed yet. Hardening is not a substitute for the token boundary above.
