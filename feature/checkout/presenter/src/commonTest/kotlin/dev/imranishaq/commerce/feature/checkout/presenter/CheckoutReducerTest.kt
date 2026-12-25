@@ -73,6 +73,23 @@ class CheckoutReducerTest {
     }
 
     @Test
+    fun `a reopened checkout has the remembered address and delivery`() {
+        val change = checkoutReducer.reduce(ready, CheckoutIntent.ShippingSelected("express"))
+        val remembered = assertIs<CheckoutCommand.Remember>(change.commands.single()).draft
+        val reopened = checkoutState(remembered).after(CheckoutIntent.SummaryLoaded(summary))
+        assertEquals(change.state, reopened)
+        assertTrue(reopened.canSubmit)
+    }
+
+    @Test
+    fun `an unfinished form reopens without errors on empty fields`() {
+        val change = checkoutReducer.reduce(CheckoutState(), CheckoutIntent.FieldChanged(CheckoutField.Name, "Sam Lee"))
+        val reopened = checkoutState(assertIs<CheckoutCommand.Remember>(change.commands.single()).draft)
+        assertEquals("Sam Lee", reopened.name.value)
+        assertEquals(FieldStatus.Untouched, reopened.city.status)
+    }
+
+    @Test
     fun `a failed order can be retried by the shopper`() {
         val failed = ready.after(CheckoutIntent.Submit, CheckoutIntent.Failed(AppError.Timeout))
         assertTrue(failed.canSubmit)

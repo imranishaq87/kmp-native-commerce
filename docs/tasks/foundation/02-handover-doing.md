@@ -10,6 +10,8 @@ The bugs reproduced in the audit are fixed, and the UI is rebuilt natively on An
 
 The cart and checkout now check stock. The cart marks a line that is sold out or above the stock left and keeps checkout off. Placing an order checks again, and refuses the order without changing the cart when stock is short or cannot be read.
 
+Going back from checkout to the cart now keeps the address and delivery choice. Both platforms lost them before.
+
 Fixed and retested in the running apps:
 
 - Android crash when placing an order, and on a cold order link
@@ -29,6 +31,7 @@ Found and fixed during this work: the iOS refresh action kept the old tab shell 
 
 ## Changed
 
+- Checkout form: `CheckoutRepository` remembers the draft in memory. A placed order and the end of the session forget it
 - Stock: `StockSource` in `:core:model`, implemented in `:feature:catalog:data` and connected in `:bootstrap`. `CheckoutResult.StockChanged` reports a refused order
 - Catalog fixture: 13 products in five categories. Products that differed only by color are now one product with a color option, so the old ids `sku-2`, `sku-14` to `sku-20`, and `sku-22` to `sku-24` no longer exist
 - Variants: `VariantId`, `ProductOption`, and `ProductVariant`. Price, image, sale price, and stock belong to the variant. Cart and order lines are keyed by variant
@@ -51,7 +54,7 @@ No Gradle module and no third-party library was added.
 
 | Command | Result |
 |---|---|
-| `./gradlew allTests testAndroidHostTest :androidApp:assembleDebug` | BUILD SUCCESSFUL. 73 tests on the JVM and 77 on the iOS simulator, 0 failures |
+| `./gradlew allTests testAndroidHostTest :androidApp:assembleDebug` | BUILD SUCCESSFUL. 75 tests on the JVM and 79 on the iOS simulator, 0 failures |
 | `xcodebuild` with the CI arguments | Succeeded |
 
 Manual checks on the iPhone 17 iOS 26.5 simulator and an Android API 36.1 emulator: sign in, search, wishlist, cart, checkout, order, order link, cart link, product link (warm, cold, and held through login), logout, and dark mode. Android also: category filter, scrolling to the last page, field errors, 1.6 text scale, and rotation during checkout. The migration ran on an iOS install that held a version 1 cart, and the cart survived.
@@ -59,6 +62,8 @@ Manual checks on the iPhone 17 iOS 26.5 simulator and an Android API 36.1 emulat
 Variants on both platforms: choosing each option, a sold-out combination, two variants of one product as separate cart lines, checkout, and the order. A link to a variant selects it on iOS, and reopening a cart line selects its variant on Android. Installs with schema 2 data upgraded and kept their cart on both platforms.
 
 Stock on both platforms: a line above stock, checkout blocked until it is reduced, an order refused because the cart changed while checkout was open, and a valid order after that. A sold-out line was checked on iOS. A failed stock read is covered by tests only.
+
+Checkout form on both platforms: the address and express delivery are still there after going back to the cart, and gone after logging out and in. Empty after a placed order was checked by hand on Android.
 
 Not run: SwiftLint, Detekt, Ktlint, coverage, UI tests (none exist), a Release build, a physical device, iPad or tablet layouts, iOS 16, TalkBack or VoiceOver, right-to-left layout, the migration from schema 1 on Android.
 
@@ -70,7 +75,6 @@ GitHub Actions ran once on the pull request. The Android job passed. The iOS job
 - The wishlist saves the product, not the chosen variant.
 - Fixture stock is fixed and is not reserved. A real server must check again when it places the order.
 - The product screen does not limit how many are added. The cart marks the line instead.
-- On iOS, going back from checkout to the cart clears the delivery address. Not checked on Android.
 - Product images are bundled. Remote images need an image-library ADR.
 - `SessionController.expire()` has no caller, and `HttpClientHolder` is not used by any feature.
 - Several store command handlers still let a thrown exception abort the iOS process.

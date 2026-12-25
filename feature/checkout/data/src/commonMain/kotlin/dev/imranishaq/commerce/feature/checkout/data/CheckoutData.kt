@@ -22,6 +22,7 @@ import dev.imranishaq.commerce.feature.checkout.model.CheckoutLine
 import dev.imranishaq.commerce.feature.checkout.model.CheckoutSummary
 import dev.imranishaq.commerce.feature.checkout.model.PlacedOrder
 import dev.imranishaq.commerce.feature.checkout.model.ShippingOption
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -32,6 +33,13 @@ internal class CheckoutRepositoryImpl(
     private val scenario: MockScenario,
 ) : CheckoutRepository {
     private val queries = database.commerceQueries
+    private val draft = MutableStateFlow<CheckoutDraft?>(null)
+
+    override fun rememberedDraft(): CheckoutDraft? = draft.value
+
+    override fun rememberDraft(draft: CheckoutDraft?) {
+        this.draft.value = draft
+    }
 
     override suspend fun summary(): CheckoutSummary = queries.selectCart().executeAsList().toSummary()
 
@@ -100,6 +108,7 @@ internal class CheckoutRepositoryImpl(
             }
             queries.clearCart()
         }
+        rememberDraft(null)
         return CheckoutResult.Ok(PlacedOrder(OrderId(orderId), Money(total, currency)))
     }
 }

@@ -1,6 +1,6 @@
 # Testing
 
-`./gradlew allTests` runs the shared tests. `./gradlew testAndroidHostTest` runs them on the JVM only, and `./gradlew iosSimulatorArm64Test` on the iOS simulator only. As of 2026-12-25 there are 73 shared tests, plus 4 that run on iOS only because they open a real SQLite database. This page does not claim a coverage figure.
+`./gradlew allTests` runs the shared tests. `./gradlew testAndroidHostTest` runs them on the JVM only, and `./gradlew iosSimulatorArm64Test` on the iOS simulator only. As of 2026-12-25 there are 75 shared tests, plus 4 that run on iOS only because they open a real SQLite database. This page does not claim a coverage figure.
 
 The strategy, including what each module must test, is [testing strategy](reference/testing-strategy.md).
 
