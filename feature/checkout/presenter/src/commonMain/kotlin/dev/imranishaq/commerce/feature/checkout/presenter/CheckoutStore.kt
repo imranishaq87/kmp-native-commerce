@@ -10,6 +10,7 @@ import dev.imranishaq.commerce.core.mvi.Reducer
 import dev.imranishaq.commerce.core.mvi.ScreenPhase
 import dev.imranishaq.commerce.core.mvi.Store
 import dev.imranishaq.commerce.feature.checkout.api.CheckoutResult
+import dev.imranishaq.commerce.feature.checkout.domain.CheckCheckoutStockUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.CheckoutField
 import dev.imranishaq.commerce.feature.checkout.domain.LoadCheckoutSummaryUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.PlaceOrderUseCase
@@ -44,7 +45,7 @@ data class CheckoutState(
             return shipping?.let { subtotal + it.price } ?: subtotal
         }
     val canSubmit: Boolean
-        get() = !isPlacing && summary.lines.isNotEmpty() && shipping != null &&
+        get() = !isPlacing && summary.lines.isNotEmpty() && !summary.hasStockProblem && shipping != null &&
             CheckoutField.entries.all { checkoutFieldError(it, field(it).value) == null }
 
     fun field(field: CheckoutField): FieldValue = when (field) {
@@ -62,6 +63,7 @@ sealed interface CheckoutIntent {
     data class ShippingSelected(val id: String) : CheckoutIntent
     data object Submit : CheckoutIntent
     data class Succeeded(val orderId: OrderId) : CheckoutIntent
+    data class StockChanged(val summary: CheckoutSummary) : CheckoutIntent
     data class Failed(val error: AppError) : CheckoutIntent
 }
 
@@ -97,6 +99,8 @@ internal val checkoutReducer = Reducer<CheckoutState, CheckoutIntent, CheckoutCo
             state.copy(isPlacing = false, phase = ScreenPhase.Content),
             effects = listOf(CheckoutEffect.OpenOrder(intent.orderId)),
         )
+        is CheckoutIntent.StockChanged ->
+            ReduceResult(state.copy(summary = intent.summary, isPlacing = false, phase = ScreenPhase.Content))
         is CheckoutIntent.Failed ->
             ReduceResult(state.copy(isPlacing = false, phase = ScreenPhase.Failed(intent.error)))
     }
@@ -121,6 +125,7 @@ private fun CheckoutState.draft() = CheckoutDraft(
 
 class CheckoutStore(
     loadSummary: LoadCheckoutSummaryUseCase,
+    checkStock: CheckCheckoutStockUseCase,
     placeOrder: PlaceOrderUseCase,
 ) : Store<CheckoutState, CheckoutIntent, CheckoutEffect> {
     private val store = MviStore(
@@ -128,9 +133,14 @@ class CheckoutStore(
         reducer = checkoutReducer,
         commandHandler = { command, dispatch ->
             when (command) {
-                CheckoutCommand.Load -> dispatch(CheckoutIntent.SummaryLoaded(loadSummary()))
+                CheckoutCommand.Load -> {
+                    val summary = loadSummary()
+                    dispatch(CheckoutIntent.SummaryLoaded(summary))
+                    if (summary.lines.isNotEmpty()) dispatch(CheckoutIntent.SummaryLoaded(checkStock(summary)))
+                }
                 is CheckoutCommand.Place -> when (val result = placeOrder(command.draft)) {
                     is CheckoutResult.Ok -> dispatch(CheckoutIntent.Succeeded(result.order.id))
+                    is CheckoutResult.StockChanged -> dispatch(CheckoutIntent.StockChanged(result.summary))
                     is CheckoutResult.Err -> dispatch(CheckoutIntent.Failed(result.error))
                 }
             }

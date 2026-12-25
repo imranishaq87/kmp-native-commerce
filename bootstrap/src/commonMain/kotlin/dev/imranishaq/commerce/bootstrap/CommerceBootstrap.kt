@@ -21,6 +21,7 @@ import dev.imranishaq.commerce.feature.auth.presenter.LoginStore
 import dev.imranishaq.commerce.feature.auth.presenter.SignupStore
 import dev.imranishaq.commerce.feature.cart.domain.AddToCartUseCase
 import dev.imranishaq.commerce.feature.cart.domain.ChangeCartQuantityUseCase
+import dev.imranishaq.commerce.feature.cart.domain.CheckStockUseCase
 import dev.imranishaq.commerce.feature.cart.domain.ObserveCartUseCase
 import dev.imranishaq.commerce.feature.cart.presenter.CartStore
 import dev.imranishaq.commerce.feature.catalog.domain.LoadCatalogPageUseCase
@@ -28,6 +29,7 @@ import dev.imranishaq.commerce.feature.catalog.domain.LoadCategoriesUseCase
 import dev.imranishaq.commerce.feature.catalog.domain.LoadProductUseCase
 import dev.imranishaq.commerce.feature.catalog.presenter.CatalogStore
 import dev.imranishaq.commerce.feature.catalog.presenter.ProductDetailsStore
+import dev.imranishaq.commerce.feature.checkout.domain.CheckCheckoutStockUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.LoadCheckoutSummaryUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.PlaceOrderUseCase
 import dev.imranishaq.commerce.feature.checkout.presenter.CheckoutStore
@@ -98,9 +100,9 @@ object CommerceBootstrap {
     fun signupStore(): SignupStore = SignupStore(koin().get())
     fun catalogStore(): CatalogStore = CatalogStore(koin().get(), koin().get())
     fun productStore(id: String): ProductDetailsStore = ProductDetailsStore(ProductId(id), koin().get())
-    fun cartStore(): CartStore = CartStore(koin().get(), koin().get(), koin().get())
+    fun cartStore(): CartStore = CartStore(koin().get(), koin().get(), koin().get(), koin().get())
     fun wishlistStore(): WishlistStore = WishlistStore(koin().get(), koin().get())
-    fun checkoutStore(): CheckoutStore = CheckoutStore(koin().get(), koin().get())
+    fun checkoutStore(): CheckoutStore = CheckoutStore(koin().get(), koin().get(), koin().get())
     fun ordersStore(): OrdersStore = OrdersStore(koin().get())
     fun orderStore(id: String): OrderDetailsStore = OrderDetailsStore(OrderId(id), koin().get())
     fun profileStore(): ProfileStore = ProfileStore(koin().get(), koin().get(), koin().get())
@@ -141,11 +143,13 @@ private fun bootstrapModule(config: BootstrapConfig) = module {
     factory { LoadProductUseCase(get()) }
     factory { LoadCategoriesUseCase(get()) }
     factory { ObserveCartUseCase(get()) }
+    factory { CheckStockUseCase(get()) }
     factory { AddToCartUseCase(get()) }
     factory { ChangeCartQuantityUseCase(get()) }
     factory { ObserveWishlistUseCase(get()) }
     factory { ToggleWishlistUseCase(get()) }
     factory { LoadCheckoutSummaryUseCase(get()) }
+    factory { CheckCheckoutStockUseCase(get()) }
     factory { PlaceOrderUseCase(get()) }
     factory { LoadOrdersUseCase(get()) }
     factory { LoadOrderUseCase(get()) }

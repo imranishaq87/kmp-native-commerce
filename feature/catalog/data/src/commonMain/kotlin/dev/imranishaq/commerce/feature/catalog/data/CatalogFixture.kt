@@ -223,3 +223,17 @@ private fun ProductDto.soldIn(
 }
 
 private fun slug(value: String): String = value.lowercase().filter { it.isLetterOrDigit() }
+
+private const val USUAL_STOCK = 20
+
+/** Variants with little stock, so the cart and checkout limits can be seen in the running app. */
+private val lowStock = mapOf("sku-11-natural-large" to 3, "sku-4-forest" to 2)
+
+/** Fixed levels. Placing an order does not lower them. An id that is not sold has zero. */
+internal fun fixtureStock(id: String): Int {
+    val inStock = fixtureProducts.any { product ->
+        if (product.variants.isEmpty()) product.id == id && product.inStock
+        else product.variants.any { it.id == id && it.inStock }
+    }
+    return if (inStock) lowStock[id] ?: USUAL_STOCK else 0
+}
