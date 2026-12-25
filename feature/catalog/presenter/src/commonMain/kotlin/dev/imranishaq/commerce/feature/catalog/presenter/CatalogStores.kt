@@ -2,7 +2,9 @@ package dev.imranishaq.commerce.feature.catalog.presenter
 
 import dev.imranishaq.commerce.core.model.AppError
 import dev.imranishaq.commerce.core.model.Freshness
+import dev.imranishaq.commerce.core.model.Money
 import dev.imranishaq.commerce.core.model.ProductId
+import dev.imranishaq.commerce.core.mvi.CommandHandler
 import dev.imranishaq.commerce.core.mvi.KeyedCommand
 import dev.imranishaq.commerce.core.mvi.MviStore
 import dev.imranishaq.commerce.core.mvi.ReduceResult
@@ -11,121 +13,153 @@ import dev.imranishaq.commerce.core.mvi.ScreenPhase
 import dev.imranishaq.commerce.core.mvi.Store
 import dev.imranishaq.commerce.feature.catalog.api.CatalogResult
 import dev.imranishaq.commerce.feature.catalog.domain.LoadCatalogPageUseCase
-import dev.imranishaq.commerce.feature.catalog.domain.LoadProductUseCase
+import dev.imranishaq.commerce.feature.catalog.domain.LoadCategoriesUseCase
+import dev.imranishaq.commerce.feature.catalog.model.CatalogFilter
 import dev.imranishaq.commerce.feature.catalog.model.Product
-import kotlinx.coroutines.CancellationException
+import dev.imranishaq.commerce.feature.catalog.model.ProductCategory
+import dev.imranishaq.commerce.feature.catalog.model.discountPercent
+import dev.imranishaq.commerce.feature.catalog.model.hasPriceRange
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+
+private const val SEARCH_DEBOUNCE_MS = 250L
 
 data class CatalogItem(
     val id: ProductId,
     val title: String,
-    val price: dev.imranishaq.commerce.core.model.Money,
+    val price: Money,
+    val compareAtPrice: Money? = null,
+    val discountPercent: Int? = null,
+    val rating: Double = 0.0,
+    val imageKey: String = "",
+    val featured: Boolean = false,
+    val hasPriceRange: Boolean = false,
 )
 
 data class CatalogState(
-    val query: String = "",
+    val filter: CatalogFilter = CatalogFilter(),
+    val categories: List<ProductCategory> = emptyList(),
     val items: List<CatalogItem> = emptyList(),
     val page: Int = 1,
     val hasMore: Boolean = false,
     val freshness: Freshness = Freshness.Network,
     val phase: ScreenPhase = ScreenPhase.Idle,
-)
+) {
+    /** Shown only on the unfiltered home, so search results stay a plain list. */
+    val featured: CatalogItem? get() = if (filter.isEmpty) items.firstOrNull { it.featured } else null
+    val deals: List<CatalogItem>
+        get() = if (filter.isEmpty) items.filter { it.discountPercent != null && !it.featured } else emptyList()
+}
 
 sealed interface CatalogIntent {
     data object Appear : CatalogIntent
     data class QueryChanged(val value: String) : CatalogIntent
+    data class CategorySelected(val id: String?) : CatalogIntent
     data object LoadMore : CatalogIntent
+    data object Refresh : CatalogIntent
     data object Retry : CatalogIntent
-    data class Loaded(
-        val query: String,
-        val page: Int,
-        val items: List<CatalogItem>,
-        val hasMore: Boolean,
-        val freshness: Freshness,
-        val append: Boolean,
-    ) : CatalogIntent
-    data class Failed(val query: String, val error: AppError) : CatalogIntent
+    data class CategoriesLoaded(val categories: List<ProductCategory>) : CatalogIntent
+    data class Loaded(val filter: CatalogFilter, val result: CatalogPage) : CatalogIntent
+    data class Failed(val filter: CatalogFilter, val error: AppError) : CatalogIntent
     data class Open(val id: ProductId) : CatalogIntent
 }
+
+data class CatalogPage(
+    val page: Int,
+    val items: List<CatalogItem>,
+    val hasMore: Boolean,
+    val freshness: Freshness = Freshness.Network,
+)
 
 sealed interface CatalogEffect {
     data class OpenProduct(val id: ProductId) : CatalogEffect
 }
 
 internal sealed interface CatalogCommand {
-    data class Load(val page: Int, val query: String, val append: Boolean) : CatalogCommand, KeyedCommand {
+    data class Load(
+        val page: Int,
+        val filter: CatalogFilter,
+        val delayMillis: Long = 0,
+    ) : CatalogCommand, KeyedCommand {
         override val operationKey: String = "catalog"
     }
+    data object LoadCategories : CatalogCommand
 }
+
+private typealias CatalogReduceResult = ReduceResult<CatalogState, CatalogCommand, CatalogEffect>
 
 internal val catalogReducer = Reducer<CatalogState, CatalogIntent, CatalogCommand, CatalogEffect> { state, intent ->
     when (intent) {
-        CatalogIntent.Appear, CatalogIntent.Retry -> ReduceResult(
-            state.copy(phase = ScreenPhase.Loading),
-            commands = listOf(CatalogCommand.Load(1, state.query, false)),
+        CatalogIntent.Appear -> if (state.phase == ScreenPhase.Idle) load(state) else ReduceResult(state)
+        CatalogIntent.Retry -> load(state)
+        CatalogIntent.Refresh -> ReduceResult(
+            state.copy(phase = ScreenPhase.Refreshing),
+            commands = listOf(CatalogCommand.Load(1, state.filter)),
         )
-        is CatalogIntent.QueryChanged -> ReduceResult(
-            state.copy(query = intent.value, phase = ScreenPhase.Loading, items = emptyList()),
-            commands = listOf(CatalogCommand.Load(1, intent.value, false)),
-        )
-        CatalogIntent.LoadMore -> if (!state.hasMore || state.phase == ScreenPhase.Loading) {
+        is CatalogIntent.QueryChanged ->
+            applyFilter(state, state.filter.copy(query = intent.value), SEARCH_DEBOUNCE_MS)
+        is CatalogIntent.CategorySelected -> applyFilter(state, state.filter.copy(categoryId = intent.id), 0)
+        CatalogIntent.LoadMore -> if (!state.hasMore || state.phase != ScreenPhase.Content) {
             ReduceResult(state)
         } else {
             ReduceResult(
                 state.copy(phase = ScreenPhase.Refreshing),
-                commands = listOf(CatalogCommand.Load(state.page + 1, state.query, true)),
+                commands = listOf(CatalogCommand.Load(state.page + 1, state.filter)),
             )
         }
-        is CatalogIntent.Loaded -> {
-            if (intent.query != state.query) ReduceResult(state)
-            else {
-                val items = if (intent.append) state.items + intent.items else intent.items
-                ReduceResult(
-                    state.copy(
-                        items = items,
-                        page = intent.page,
-                        hasMore = intent.hasMore,
-                        freshness = intent.freshness,
-                        phase = if (items.isEmpty()) ScreenPhase.Empty else ScreenPhase.Content,
-                    ),
-                )
-            }
+        is CatalogIntent.CategoriesLoaded -> ReduceResult(state.copy(categories = intent.categories))
+        is CatalogIntent.Loaded -> loaded(state, intent)
+        is CatalogIntent.Failed -> when {
+            intent.filter != state.filter -> ReduceResult(state)
+            state.items.isNotEmpty() -> ReduceResult(state.copy(phase = ScreenPhase.Content))
+            else -> ReduceResult(state.copy(phase = ScreenPhase.Failed(intent.error)))
         }
-        is CatalogIntent.Failed -> if (intent.query != state.query) ReduceResult(state)
-        else if (state.items.isNotEmpty()) ReduceResult(state.copy(phase = ScreenPhase.Content))
-        else ReduceResult(state.copy(phase = ScreenPhase.Failed(intent.error)))
         is CatalogIntent.Open -> ReduceResult(state, effects = listOf(CatalogEffect.OpenProduct(intent.id)))
     }
 }
 
+private fun load(state: CatalogState): CatalogReduceResult {
+    val page = CatalogCommand.Load(1, state.filter)
+    return ReduceResult(
+        state.copy(phase = ScreenPhase.Loading),
+        commands = if (state.categories.isEmpty()) listOf(page, CatalogCommand.LoadCategories) else listOf(page),
+    )
+}
+
+private fun applyFilter(state: CatalogState, filter: CatalogFilter, delayMillis: Long): CatalogReduceResult =
+    if (filter == state.filter) {
+        ReduceResult(state)
+    } else {
+        ReduceResult(
+            state.copy(filter = filter, phase = ScreenPhase.Loading, items = emptyList(), hasMore = false),
+            commands = listOf(CatalogCommand.Load(1, filter, delayMillis)),
+        )
+    }
+
+private fun loaded(state: CatalogState, intent: CatalogIntent.Loaded): CatalogReduceResult {
+    if (intent.filter != state.filter) return ReduceResult(state)
+    val result = intent.result
+    val items = if (result.page == 1) result.items else state.items + result.items
+    return ReduceResult(
+        state.copy(
+            items = items,
+            page = result.page,
+            hasMore = result.hasMore,
+            freshness = result.freshness,
+            phase = if (items.isEmpty()) ScreenPhase.Empty else ScreenPhase.Content,
+        ),
+    )
+}
+
 class CatalogStore(
     loadPage: LoadCatalogPageUseCase,
+    loadCategories: LoadCategoriesUseCase,
 ) : Store<CatalogState, CatalogIntent, CatalogEffect> {
     private val store = MviStore(
         initialState = CatalogState(),
         reducer = catalogReducer,
-        commandHandler = { command, dispatch ->
-            when (command) {
-                is CatalogCommand.Load -> try {
-                    when (val result = loadPage(command.page, command.query)) {
-                        is CatalogResult.Ok -> dispatch(
-                            CatalogIntent.Loaded(
-                                query = command.query,
-                                page = result.value.page,
-                                items = result.value.items.map { CatalogItem(it.id, it.title, it.price) },
-                                hasMore = result.value.hasMore,
-                                freshness = result.freshness,
-                                append = command.append,
-                            ),
-                        )
-                        is CatalogResult.Err -> dispatch(CatalogIntent.Failed(command.query, result.error))
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                }
-            }
-        },
+        commandHandler = catalogCommands(loadPage, loadCategories),
     )
 
     override val state: StateFlow<CatalogState> = store.state
@@ -134,65 +168,42 @@ class CatalogStore(
     override fun close() = store.close()
 }
 
-data class ProductDetailsState(
-    val product: Product? = null,
-    val freshness: Freshness = Freshness.Network,
-    val phase: ScreenPhase = ScreenPhase.Idle,
-)
-
-sealed interface ProductDetailsIntent {
-    data object Appear : ProductDetailsIntent
-    data object Retry : ProductDetailsIntent
-    data class Loaded(val product: Product, val freshness: Freshness) : ProductDetailsIntent
-    data class Failed(val error: AppError) : ProductDetailsIntent
-    data object AddToCart : ProductDetailsIntent
-    data object ToggleWishlist : ProductDetailsIntent
-}
-
-sealed interface ProductDetailsEffect {
-    data class AddToCart(val product: Product) : ProductDetailsEffect
-    data class ToggleWishlist(val product: Product) : ProductDetailsEffect
-}
-
-internal sealed interface ProductDetailsCommand {
-    data object Load : ProductDetailsCommand
-}
-
-class ProductDetailsStore(
-    private val productId: ProductId,
-    loadProduct: LoadProductUseCase,
-) : Store<ProductDetailsState, ProductDetailsIntent, ProductDetailsEffect> {
-    private val store = MviStore(
-        initialState = ProductDetailsState(),
-        reducer = Reducer<ProductDetailsState, ProductDetailsIntent, ProductDetailsCommand, ProductDetailsEffect> { state, intent ->
-            when (intent) {
-                ProductDetailsIntent.Appear, ProductDetailsIntent.Retry ->
-                    ReduceResult(state.copy(phase = ScreenPhase.Loading), commands = listOf(ProductDetailsCommand.Load))
-                is ProductDetailsIntent.Loaded ->
-                    ReduceResult(state.copy(product = intent.product, freshness = intent.freshness, phase = ScreenPhase.Content))
-                is ProductDetailsIntent.Failed -> ReduceResult(state.copy(phase = ScreenPhase.Failed(intent.error)))
-                ProductDetailsIntent.AddToCart -> state.product?.let {
-                    ReduceResult(state, effects = listOf(ProductDetailsEffect.AddToCart(it)))
-                } ?: ReduceResult(state)
-                ProductDetailsIntent.ToggleWishlist -> state.product?.let {
-                    ReduceResult(state, effects = listOf(ProductDetailsEffect.ToggleWishlist(it)))
-                } ?: ReduceResult(state)
-            }
-        },
-        commandHandler = { _, dispatch ->
-            try {
-                when (val result = loadProduct(productId)) {
-                    is CatalogResult.Ok -> dispatch(ProductDetailsIntent.Loaded(result.value, result.freshness))
-                    is CatalogResult.Err -> dispatch(ProductDetailsIntent.Failed(result.error))
+private fun catalogCommands(
+    loadPage: LoadCatalogPageUseCase,
+    loadCategories: LoadCategoriesUseCase,
+) = CommandHandler<CatalogCommand, CatalogIntent> { command, dispatch ->
+    when (command) {
+        is CatalogCommand.Load -> {
+            delay(command.delayMillis)
+            when (val result = loadPage(command.page, command.filter)) {
+                is CatalogResult.Ok -> {
+                    val page = result.value
+                    val items = page.items.map { it.toItem() }
+                    dispatch(
+                        CatalogIntent.Loaded(
+                            command.filter,
+                            CatalogPage(page.page, items, page.hasMore, result.freshness),
+                        ),
+                    )
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
+                is CatalogResult.Err -> dispatch(CatalogIntent.Failed(command.filter, result.error))
             }
-        },
-    )
-
-    override val state: StateFlow<ProductDetailsState> = store.state
-    override val effects: Flow<ProductDetailsEffect> = store.effects
-    override fun dispatch(intent: ProductDetailsIntent) = store.dispatch(intent)
-    override fun close() = store.close()
+        }
+        CatalogCommand.LoadCategories -> {
+            val result = loadCategories()
+            if (result is CatalogResult.Ok) dispatch(CatalogIntent.CategoriesLoaded(result.value))
+        }
+    }
 }
+
+private fun Product.toItem() = CatalogItem(
+    id = id,
+    title = title,
+    price = price,
+    compareAtPrice = details.compareAtPrice,
+    discountPercent = discountPercent,
+    rating = details.rating,
+    imageKey = details.imageKey,
+    featured = details.featured,
+    hasPriceRange = hasPriceRange,
+)

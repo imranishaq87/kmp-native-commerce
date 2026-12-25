@@ -30,7 +30,8 @@ After `start`, both platforms may call only this surface:
 | `start(config)` | Nothing | App entry |
 | `session()` | Session state flow and the current guard input | Navigation shell |
 | `authStore()` and, as later slices land, one factory per screen store | The presenter store | The platform owner of that store |
-| `routes()` | Deep-link parser and guard from `:core:navigation` | Navigation shell |
+| `openLink(link)` | Nothing. Parses the link and keeps the route as pending | App entry |
+| `pendingRoutes()`, `consumePending()` | The pending route flow, and the route it clears | Navigation shell |
 | `close()` | Nothing | Process shutdown |
 
 A store factory returns the presenter public API: state, `dispatch`, effects, and `close` on the store. It does not return a use case or a repository.

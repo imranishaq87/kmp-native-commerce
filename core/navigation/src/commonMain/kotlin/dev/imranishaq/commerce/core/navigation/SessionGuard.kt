@@ -1,6 +1,10 @@
 package dev.imranishaq.commerce.core.navigation
 
 import dev.imranishaq.commerce.core.security.SessionState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.getAndUpdate
 
 sealed interface GuardDecision {
     data class Open(val route: AppRoute) : GuardDecision
@@ -17,17 +21,15 @@ fun guard(route: AppRoute, session: SessionState): GuardDecision {
     }
 }
 
+/** Holds one route until the signed-in shell opens it. A newer link replaces an unopened one. */
 class PendingRoute {
-    var route: AppRoute? = null
-        private set
+    private val mutable = MutableStateFlow<AppRoute?>(null)
+
+    val routes: Flow<AppRoute> = mutable.filterNotNull()
 
     fun remember(route: AppRoute) {
-        this.route = route
+        mutable.value = route
     }
 
-    fun consume(): AppRoute? {
-        val current = route
-        route = null
-        return current
-    }
+    fun consume(): AppRoute? = mutable.getAndUpdate { null }
 }

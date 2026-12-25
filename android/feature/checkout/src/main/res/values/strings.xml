@@ -1,0 +1,23 @@
+<resources>
+    <string name="checkout_title">Checkout</string>
+    <string name="checkout_empty_title">Nothing to check out</string>
+    <string name="checkout_empty_body">Add something to your cart first.</string>
+    <string name="checkout_address">Deliver to</string>
+    <string name="checkout_delivery">Delivery</string>
+    <string name="checkout_payment">Payment</string>
+    <string name="checkout_summary">Your order</string>
+    <string name="checkout_place">Place order</string>
+    <string name="field_name">Full name</string>
+    <string name="field_street">Street address</string>
+    <string name="field_city">City</string>
+    <string name="field_postal_code">Postal code</string>
+    <string name="delivery_standard">Standard</string>
+    <string name="delivery_express">Express</string>
+    <string name="delivery_days">%1$d–%2$d days</string>
+    <string name="delivery_free">Free</string>
+    <string name="payment_fixture">Demo card</string>
+    <string name="payment_fixture_note">Fixture payment. No card is charged.</string>
+    <string name="summary_line">%1$d × %2$s</string>
+    <string name="summary_subtotal">Subtotal</string>
+    <string name="summary_total">Total</string>
+</resources>

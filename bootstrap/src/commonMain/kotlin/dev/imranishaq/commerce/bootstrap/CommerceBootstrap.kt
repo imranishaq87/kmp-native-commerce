@@ -6,9 +6,7 @@ import dev.imranishaq.commerce.core.database.createDatabase
 import dev.imranishaq.commerce.core.model.OrderId
 import dev.imranishaq.commerce.core.model.ProductId
 import dev.imranishaq.commerce.core.navigation.AppRoute
-import dev.imranishaq.commerce.core.navigation.GuardDecision
 import dev.imranishaq.commerce.core.navigation.PendingRoute
-import dev.imranishaq.commerce.core.navigation.guard
 import dev.imranishaq.commerce.core.navigation.parseDeepLink
 import dev.imranishaq.commerce.core.network.HttpClientHolder
 import dev.imranishaq.commerce.core.security.EpochClock
@@ -23,13 +21,14 @@ import dev.imranishaq.commerce.feature.auth.presenter.LoginStore
 import dev.imranishaq.commerce.feature.auth.presenter.SignupStore
 import dev.imranishaq.commerce.feature.cart.domain.AddToCartUseCase
 import dev.imranishaq.commerce.feature.cart.domain.ChangeCartQuantityUseCase
-import dev.imranishaq.commerce.feature.cart.domain.LoadCartUseCase
+import dev.imranishaq.commerce.feature.cart.domain.ObserveCartUseCase
 import dev.imranishaq.commerce.feature.cart.presenter.CartStore
 import dev.imranishaq.commerce.feature.catalog.domain.LoadCatalogPageUseCase
+import dev.imranishaq.commerce.feature.catalog.domain.LoadCategoriesUseCase
 import dev.imranishaq.commerce.feature.catalog.domain.LoadProductUseCase
 import dev.imranishaq.commerce.feature.catalog.presenter.CatalogStore
 import dev.imranishaq.commerce.feature.catalog.presenter.ProductDetailsStore
-import dev.imranishaq.commerce.feature.checkout.domain.LoadCheckoutAvailabilityUseCase
+import dev.imranishaq.commerce.feature.checkout.domain.LoadCheckoutSummaryUseCase
 import dev.imranishaq.commerce.feature.checkout.domain.PlaceOrderUseCase
 import dev.imranishaq.commerce.feature.checkout.presenter.CheckoutStore
 import dev.imranishaq.commerce.feature.orders.domain.LoadOrderUseCase
@@ -40,13 +39,14 @@ import dev.imranishaq.commerce.feature.profile.domain.LoadProfileUseCase
 import dev.imranishaq.commerce.feature.profile.domain.LogoutProfileUseCase
 import dev.imranishaq.commerce.feature.profile.domain.UpdateProfileNameUseCase
 import dev.imranishaq.commerce.feature.profile.presenter.ProfileStore
-import dev.imranishaq.commerce.feature.wishlist.domain.LoadWishlistUseCase
+import dev.imranishaq.commerce.feature.wishlist.domain.ObserveWishlistUseCase
 import dev.imranishaq.commerce.feature.wishlist.domain.ToggleWishlistUseCase
 import dev.imranishaq.commerce.feature.wishlist.presenter.WishlistStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.koin.core.context.startKoin
@@ -81,17 +81,22 @@ object CommerceBootstrap {
 
     fun session(): StateFlow<SessionState> = koin().get<SessionController>().state
 
-    fun parse(link: String): AppRoute = parseDeepLink(link)
+    /**
+     * Keeps a deep link until the signed-in shell opens it. The shell exists only for an
+     * authenticated session, so a link received earlier waits for login.
+     */
+    fun openLink(link: String) {
+        val route = parseDeepLink(link)
+        if (route != AppRoute.Unrecognized) pending.remember(route)
+    }
 
-    fun guardRoute(route: AppRoute): GuardDecision = guard(route, session().value)
-
-    fun rememberPending(route: AppRoute) = pending.remember(route)
+    fun pendingRoutes(): Flow<AppRoute> = pending.routes
 
     fun consumePending(): AppRoute? = pending.consume()
 
     fun loginStore(): LoginStore = LoginStore(koin().get())
     fun signupStore(): SignupStore = SignupStore(koin().get())
-    fun catalogStore(): CatalogStore = CatalogStore(koin().get())
+    fun catalogStore(): CatalogStore = CatalogStore(koin().get(), koin().get())
     fun productStore(id: String): ProductDetailsStore = ProductDetailsStore(ProductId(id), koin().get())
     fun cartStore(): CartStore = CartStore(koin().get(), koin().get(), koin().get())
     fun wishlistStore(): WishlistStore = WishlistStore(koin().get(), koin().get())
@@ -134,12 +139,13 @@ private fun bootstrapModule(config: BootstrapConfig) = module {
     factory { RestoreSessionUseCase(get()) }
     factory { LoadCatalogPageUseCase(get()) }
     factory { LoadProductUseCase(get()) }
-    factory { LoadCartUseCase(get()) }
+    factory { LoadCategoriesUseCase(get()) }
+    factory { ObserveCartUseCase(get()) }
     factory { AddToCartUseCase(get()) }
     factory { ChangeCartQuantityUseCase(get()) }
-    factory { LoadWishlistUseCase(get()) }
+    factory { ObserveWishlistUseCase(get()) }
     factory { ToggleWishlistUseCase(get()) }
-    factory { LoadCheckoutAvailabilityUseCase(get()) }
+    factory { LoadCheckoutSummaryUseCase(get()) }
     factory { PlaceOrderUseCase(get()) }
     factory { LoadOrdersUseCase(get()) }
     factory { LoadOrderUseCase(get()) }

@@ -1,12 +1,11 @@
 package dev.imranishaq.commerce.feature.wishlist.api
 
-import dev.imranishaq.commerce.core.model.ProductId
 import dev.imranishaq.commerce.feature.wishlist.model.WishlistSnapshot
+import kotlinx.coroutines.flow.Flow
 
 interface WishlistRepository {
-    suspend fun items(): List<WishlistSnapshot>
+    /** Emits the saved items now and after every committed change. */
+    fun observe(): Flow<List<WishlistSnapshot>>
 
-    suspend fun toggle(snapshot: WishlistSnapshot): List<WishlistSnapshot>
-
-    suspend fun contains(id: ProductId): Boolean
+    suspend fun toggle(snapshot: WishlistSnapshot)
 }

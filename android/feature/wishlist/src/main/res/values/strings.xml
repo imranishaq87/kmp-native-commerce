@@ -1,0 +1,6 @@
+<resources>
+    <string name="wishlist_title">Wishlist</string>
+    <string name="wishlist_empty_title">Nothing saved yet</string>
+    <string name="wishlist_empty_body">Tap the heart on a product to keep it here.</string>
+    <string name="wishlist_browse">Browse products</string>
+</resources>

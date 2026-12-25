@@ -24,7 +24,7 @@ internal val loginReducer = Reducer<LoginState, LoginIntent, LoginCommand, Login
             state = state.copy(phase = ScreenPhase.Content, password = ""),
             effects = listOf(LoginEffect.SignedIn),
         )
-        is LoginIntent.Failed -> ReduceResult(state.copy(phase = ScreenPhase.Failed(intent.error)))
+        is LoginIntent.Failed -> ReduceResult(state.copy(phase = ScreenPhase.Failed(intent.error), canSubmit = true))
     }
 }
 

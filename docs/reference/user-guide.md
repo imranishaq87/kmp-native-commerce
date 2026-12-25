@@ -14,17 +14,18 @@ Log out from Profile. The token is cleared and the signed-in screens close. The 
 
 ## Shop
 
-Home lists fixture products, 20 per page. Search filters by title. Open a product to read the details, add it to the cart, or toggle the wishlist.
+Home lists 24 fixture products in five categories, with a featured product and a row of sale items. More products load as you scroll, and pulling down refreshes. Search and the category chips narrow the list. The heart on a product saves it to the wishlist. Open a product to see its price, rating, details, and stock, then add it to the cart.
 
-Cart lines can change quantity. Quantity zero removes the line. Checkout asks for a delivery address of at least 8 characters and places a simulated order with the mock payment method. Orders appear under Profile.
+The Cart tab shows how many items are waiting. Cart lines can change quantity, and the bin at a quantity of one removes the line. Checkout asks for a name, street, city, and postal code, offers standard or express delivery, and places a simulated order with the fixture card. The order then opens. Orders keep their items, delivery cost, and address, and stay listed under Profile.
 
 If the catalog refresh fails and a previous page was saved, the saved products stay on screen.
 
 ## Deep links
 
-These links open after sign-in. If you are signed out, the app keeps the link and opens it after login.
+These links open whether the app is closed or already running. If you are signed out, the app keeps the link and opens it after login.
 
 - `kmpcommerce://app/product/sku-1`
+- `kmpcommerce://app/product/sku-11-ink-standard`, which opens the Market Tote with Ink and Standard selected
 - `kmpcommerce://app/cart`
 - `kmpcommerce://app/orders/{id}`
 

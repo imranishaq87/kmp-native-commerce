@@ -2,98 +2,175 @@ package dev.imranishaq.commerce.android.feature.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.imranishaq.commerce.android.designsystem.CommerceSpace
+import dev.imranishaq.commerce.android.designsystem.CommerceTextField
 import dev.imranishaq.commerce.android.designsystem.CommerceType
+import dev.imranishaq.commerce.android.designsystem.EmailField
+import dev.imranishaq.commerce.android.designsystem.PasswordField
+import dev.imranishaq.commerce.android.designsystem.PrimaryButton
+import dev.imranishaq.commerce.android.designsystem.ProductImage
+import dev.imranishaq.commerce.android.designsystem.errorText
 import dev.imranishaq.commerce.bootstrap.CommerceBootstrap
 import dev.imranishaq.commerce.core.mvi.FieldStatus
 import dev.imranishaq.commerce.core.mvi.ScreenPhase
-import dev.imranishaq.commerce.feature.auth.presenter.LoginEffect
 import dev.imranishaq.commerce.feature.auth.presenter.LoginIntent
 import dev.imranishaq.commerce.feature.auth.presenter.LoginStore
-import dev.imranishaq.commerce.feature.auth.presenter.SignupEffect
 import dev.imranishaq.commerce.feature.auth.presenter.SignupIntent
 import dev.imranishaq.commerce.feature.auth.presenter.SignupStore
 
 class LoginViewModel : ViewModel() {
     val store: LoginStore = CommerceBootstrap.loginStore()
-    override fun onCleared() { store.close() }
+    override fun onCleared() = store.close()
 }
 
 class SignupViewModel : ViewModel() {
     val store: SignupStore = CommerceBootstrap.signupStore()
-    override fun onCleared() { store.close() }
+    override fun onCleared() = store.close()
 }
 
+/** The shell replaces this screen when the session becomes authenticated. */
 @Composable
-fun LoginRoute(onSignedIn: () -> Unit, onSignup: () -> Unit, viewModel: LoginViewModel = viewModel()) {
-    val state by viewModel.store.state.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel.store) {
-        viewModel.store.effects.collect { if (it is LoginEffect.SignedIn) onSignedIn() }
-    }
-    Column(Modifier.fillMaxSize().padding(CommerceSpace.lg), verticalArrangement = Arrangement.spacedBy(CommerceSpace.md)) {
-        Text("Sign in", style = CommerceType.headline)
-        Text("Mock fixture login. Any valid email and an 8+ character password succeed.", style = CommerceType.bodySmall)
-        OutlinedTextField(state.email, { viewModel.store.dispatch(LoginIntent.EmailChanged(it)) }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
-        FieldError(state.emailStatus)
-        OutlinedTextField(
-            state.password,
-            { viewModel.store.dispatch(LoginIntent.PasswordChanged(it)) },
-            label = { Text("Password") },
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
+fun LoginRoute(onSignup: () -> Unit, viewModel: LoginViewModel = viewModel()) {
+    val store = viewModel.store
+    val state by store.state.collectAsStateWithLifecycle()
+    AuthLayout(stringResource(R.string.login_title), stringResource(R.string.login_subtitle)) {
+        CommerceTextField(
+            stringResource(R.string.field_email),
+            state.email,
+            { store.dispatch(LoginIntent.EmailChanged(it)) },
+            errorCode = state.emailStatus.errorCode(),
+            options = EmailField,
         )
-        FieldError(state.passwordStatus)
-        if (state.phase is ScreenPhase.Failed) Text("Sign-in failed. Try again.", color = androidx.compose.material3.MaterialTheme.colorScheme.error)
-        Button(onClick = { viewModel.store.dispatch(LoginIntent.Submit) }, enabled = state.canSubmit, modifier = Modifier.fillMaxWidth()) {
-            Text(if (state.phase == ScreenPhase.Loading) "Signing in…" else "Sign in")
-        }
-        TextButton(onClick = onSignup) { Text("Create an account") }
-    }
-}
-
-@Composable
-fun SignupRoute(onSignedIn: () -> Unit, onLogin: () -> Unit, viewModel: SignupViewModel = viewModel()) {
-    val state by viewModel.store.state.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel.store) {
-        viewModel.store.effects.collect { if (it is SignupEffect.SignedIn) onSignedIn() }
-    }
-    Column(Modifier.fillMaxSize().padding(CommerceSpace.lg), verticalArrangement = Arrangement.spacedBy(CommerceSpace.md)) {
-        Text("Create account", style = CommerceType.headline)
-        OutlinedTextField(state.name, { viewModel.store.dispatch(SignupIntent.NameChanged(it)) }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
-        FieldError(state.nameStatus)
-        OutlinedTextField(state.email, { viewModel.store.dispatch(SignupIntent.EmailChanged(it)) }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
-        FieldError(state.emailStatus)
-        OutlinedTextField(
+        CommerceTextField(
+            stringResource(R.string.field_password),
             state.password,
-            { viewModel.store.dispatch(SignupIntent.PasswordChanged(it)) },
-            label = { Text("Password") },
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth(),
+            { store.dispatch(LoginIntent.PasswordChanged(it)) },
+            errorCode = state.passwordStatus.errorCode(),
+            options = PasswordField,
         )
-        FieldError(state.passwordStatus)
-        Button(onClick = { viewModel.store.dispatch(SignupIntent.Submit) }, enabled = state.canSubmit, modifier = Modifier.fillMaxWidth()) {
-            Text("Sign up")
+        SubmitButton(stringResource(R.string.login_submit), state.phase, state.canSubmit) {
+            store.dispatch(LoginIntent.Submit)
         }
-        TextButton(onClick = onLogin) { Text("Already have an account") }
+        SwitchPrompt(stringResource(R.string.login_switch), stringResource(R.string.login_switch_action), onSignup)
     }
 }
 
 @Composable
-private fun FieldError(status: FieldStatus) {
-    if (status is FieldStatus.Invalid) Text(status.code, color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+fun SignupRoute(onLogin: () -> Unit, viewModel: SignupViewModel = viewModel()) {
+    val store = viewModel.store
+    val state by store.state.collectAsStateWithLifecycle()
+    AuthLayout(stringResource(R.string.signup_title), stringResource(R.string.signup_subtitle)) {
+        CommerceTextField(
+            stringResource(R.string.field_name),
+            state.name,
+            { store.dispatch(SignupIntent.NameChanged(it)) },
+            errorCode = state.nameStatus.errorCode(),
+        )
+        CommerceTextField(
+            stringResource(R.string.field_email),
+            state.email,
+            { store.dispatch(SignupIntent.EmailChanged(it)) },
+            errorCode = state.emailStatus.errorCode(),
+            options = EmailField,
+        )
+        CommerceTextField(
+            stringResource(R.string.field_password),
+            state.password,
+            { store.dispatch(SignupIntent.PasswordChanged(it)) },
+            errorCode = state.passwordStatus.errorCode(),
+            options = PasswordField,
+        )
+        SubmitButton(stringResource(R.string.signup_submit), state.phase, state.canSubmit) {
+            store.dispatch(SignupIntent.Submit)
+        }
+        SwitchPrompt(stringResource(R.string.signup_switch), stringResource(R.string.signup_switch_action), onLogin)
+    }
 }
+
+@Composable
+private fun AuthLayout(title: String, subtitle: String, form: @Composable () -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(CommerceSpace.xl),
+            verticalArrangement = Arrangement.spacedBy(CommerceSpace.md),
+        ) {
+            Row(
+                Modifier.padding(top = CommerceSpace.lg),
+                Arrangement.spacedBy(CommerceSpace.md),
+                Alignment.Bottom,
+            ) {
+                AuthImage("lamp_brass", 150)
+                AuthImage("chair_sage", 190)
+                AuthImage("vase_terracotta", 130)
+            }
+            Text(title, Modifier.padding(top = CommerceSpace.xl), style = CommerceType.display)
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = CommerceType.body)
+            form()
+            Text(
+                stringResource(R.string.fixture_note),
+                Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = CommerceType.label,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.AuthImage(imageKey: String, height: Int) =
+    ProductImage(imageKey, Modifier.weight(1f).height(height.dp), shape = MaterialTheme.shapes.large)
+
+@Composable
+private fun SubmitButton(text: String, phase: ScreenPhase, enabled: Boolean, onClick: () -> Unit) {
+    (phase as? ScreenPhase.Failed)?.let {
+        Text(errorText(it.error), color = MaterialTheme.colorScheme.error, style = CommerceType.bodySmall)
+    }
+    PrimaryButton(
+        text,
+        onClick,
+        Modifier.fillMaxWidth().padding(top = CommerceSpace.sm),
+        enabled = enabled,
+        loading = phase == ScreenPhase.Loading,
+    )
+}
+
+@Composable
+private fun SwitchPrompt(question: String, action: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+        Text(question, color = MaterialTheme.colorScheme.onSurfaceVariant, style = CommerceType.bodySmall)
+        TextButton(onClick) { Text(action, style = CommerceType.bodySmallStrong) }
+    }
+}
+
+private fun FieldStatus.errorCode(): String? = (this as? FieldStatus.Invalid)?.code

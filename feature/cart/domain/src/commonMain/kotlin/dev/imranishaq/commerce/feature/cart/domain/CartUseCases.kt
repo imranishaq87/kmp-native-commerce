@@ -1,11 +1,11 @@
 package dev.imranishaq.commerce.feature.cart.domain
 
-import dev.imranishaq.commerce.core.model.ProductId
+import dev.imranishaq.commerce.core.model.VariantId
 import dev.imranishaq.commerce.feature.cart.api.CartRepository
 import dev.imranishaq.commerce.feature.cart.model.CartProductSnapshot
 
-class LoadCartUseCase(private val repository: CartRepository) {
-    suspend operator fun invoke() = repository.cart()
+class ObserveCartUseCase(private val repository: CartRepository) {
+    operator fun invoke() = repository.observe()
 }
 
 class AddToCartUseCase(private val repository: CartRepository) {
@@ -13,5 +13,7 @@ class AddToCartUseCase(private val repository: CartRepository) {
 }
 
 class ChangeCartQuantityUseCase(private val repository: CartRepository) {
-    suspend operator fun invoke(id: ProductId, quantity: Int) = repository.changeQuantity(id, quantity)
+    suspend operator fun invoke(id: VariantId, delta: Int) = repository.stepQuantity(id, delta)
+
+    suspend fun remove(id: VariantId) = repository.remove(id)
 }

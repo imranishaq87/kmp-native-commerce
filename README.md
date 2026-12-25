@@ -7,9 +7,10 @@ The catalog, login, cart, checkout, and orders run against an in-process mock AP
 ## What the app does
 
 - Sign up, log in, restore a session, and log out
-- Browse and search a 24-product catalog, then open product details
-- Add items to a cart or wishlist and change quantities
-- Place a simulated order and review order history
+- Browse a 24-product catalog with bundled images, categories, search, sale prices, ratings, and stock
+- Save products to a wishlist and change cart quantities
+- Check out with an address and a delivery option, then review the simulated order
+- Follow the system light or dark theme and text size
 - Edit the profile name
 - Open `kmpcommerce://` links for a product, the cart, or an order
 

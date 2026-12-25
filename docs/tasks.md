@@ -2,11 +2,11 @@
 
 ## Current objective
 
-Tasks 005 through 010 are approved. Task 011 local validation is complete and waiting for owner review. Nothing was committed or pushed.
+The owner approved fixing the reproduced bugs and then rebuilding the UI on both platforms. The owner then asked for size and color options through cart, checkout, and orders. All of it is on the branch `feature/native-ui-and-variants` and waits for owner review in [pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1).
 
 ## Active phase
 
-CI workflow is in the working tree. It has not been pushed, so it has no GitHub Actions run URL.
+UI rebuild and product variants review. The owner chose to work without CI. The workflow is disabled on GitHub, so run the checks in [testing](testing.md) before a merge.
 
 ## Open questions
 
@@ -14,7 +14,7 @@ Brand font and checkout outbox stay deferred. Provisional application identifier
 
 ## Fix lanes
 
-- Dev: starter template awaiting review
+- Dev: bug fixes and native UI rebuild, and product variants awaiting review
 - Beta:
 - Stable:
 

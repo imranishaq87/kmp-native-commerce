@@ -2,6 +2,8 @@ package dev.imranishaq.commerce.feature.cart.presenter
 
 import dev.imranishaq.commerce.core.model.Money
 import dev.imranishaq.commerce.core.model.ProductId
+import dev.imranishaq.commerce.core.model.VariantId
+import dev.imranishaq.commerce.core.mvi.KeyedCommand
 import dev.imranishaq.commerce.core.mvi.MviStore
 import dev.imranishaq.commerce.core.mvi.ReduceResult
 import dev.imranishaq.commerce.core.mvi.Reducer
@@ -9,30 +11,34 @@ import dev.imranishaq.commerce.core.mvi.ScreenPhase
 import dev.imranishaq.commerce.core.mvi.Store
 import dev.imranishaq.commerce.feature.cart.domain.AddToCartUseCase
 import dev.imranishaq.commerce.feature.cart.domain.ChangeCartQuantityUseCase
-import dev.imranishaq.commerce.feature.cart.domain.LoadCartUseCase
+import dev.imranishaq.commerce.feature.cart.domain.ObserveCartUseCase
 import dev.imranishaq.commerce.feature.cart.model.Cart
 import dev.imranishaq.commerce.feature.cart.model.CartProductSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 data class CartLineState(
-    val id: ProductId,
+    val productId: ProductId,
+    val variantId: VariantId,
     val title: String,
-    val price: Money,
+    val variantLabel: String,
     val quantity: Int,
     val lineTotal: Money,
+    val imageKey: String,
 )
 
 data class CartState(
     val lines: List<CartLineState> = emptyList(),
     val total: Money? = null,
+    val itemCount: Int = 0,
     val phase: ScreenPhase = ScreenPhase.Idle,
 )
 
 sealed interface CartIntent {
     data object Appear : CartIntent
     data class Loaded(val cart: Cart) : CartIntent
-    data class QuantityChanged(val id: ProductId, val quantity: Int) : CartIntent
+    data class QuantityStepped(val id: VariantId, val delta: Int) : CartIntent
+    data class Remove(val id: VariantId) : CartIntent
     data class Add(val snapshot: CartProductSnapshot) : CartIntent
     data object Checkout : CartIntent
 }
@@ -42,13 +48,16 @@ sealed interface CartEffect {
 }
 
 internal sealed interface CartCommand {
-    data object Load : CartCommand
-    data class SetQuantity(val id: ProductId, val quantity: Int) : CartCommand
+    data object Observe : CartCommand, KeyedCommand {
+        override val operationKey: String = "cart.observe"
+    }
+    data class StepQuantity(val id: VariantId, val delta: Int) : CartCommand
+    data class Remove(val id: VariantId) : CartCommand
     data class Add(val snapshot: CartProductSnapshot) : CartCommand
 }
 
 class CartStore(
-    loadCart: LoadCartUseCase,
+    observeCart: ObserveCartUseCase,
     changeQuantity: ChangeCartQuantityUseCase,
     addToCart: AddToCartUseCase,
 ) : Store<CartState, CartIntent, CartEffect> {
@@ -56,24 +65,28 @@ class CartStore(
         initialState = CartState(),
         reducer = Reducer<CartState, CartIntent, CartCommand, CartEffect> { state, intent ->
             when (intent) {
-                CartIntent.Appear -> ReduceResult(state.copy(phase = ScreenPhase.Loading), commands = listOf(CartCommand.Load))
-                is CartIntent.Loaded -> ReduceResult(intent.cart.toState())
-                is CartIntent.QuantityChanged -> ReduceResult(
-                    state,
-                    commands = listOf(CartCommand.SetQuantity(intent.id, intent.quantity)),
+                CartIntent.Appear -> ReduceResult(
+                    if (state.phase == ScreenPhase.Idle) state.copy(phase = ScreenPhase.Loading) else state,
+                    commands = listOf(CartCommand.Observe),
                 )
+                is CartIntent.Loaded -> ReduceResult(intent.cart.toState())
+                is CartIntent.QuantityStepped -> ReduceResult(
+                    state,
+                    commands = listOf(CartCommand.StepQuantity(intent.id, intent.delta)),
+                )
+                is CartIntent.Remove -> ReduceResult(state, commands = listOf(CartCommand.Remove(intent.id)))
                 is CartIntent.Add -> ReduceResult(state, commands = listOf(CartCommand.Add(intent.snapshot)))
                 CartIntent.Checkout -> if (state.lines.isEmpty()) ReduceResult(state)
                 else ReduceResult(state, effects = listOf(CartEffect.OpenCheckout))
             }
         },
         commandHandler = { command, dispatch ->
-            val cart = when (command) {
-                CartCommand.Load -> loadCart()
-                is CartCommand.SetQuantity -> changeQuantity(command.id, command.quantity)
+            when (command) {
+                CartCommand.Observe -> observeCart().collect { dispatch(CartIntent.Loaded(it)) }
+                is CartCommand.StepQuantity -> changeQuantity(command.id, command.delta)
+                is CartCommand.Remove -> changeQuantity.remove(command.id)
                 is CartCommand.Add -> addToCart(command.snapshot)
             }
-            dispatch(CartIntent.Loaded(cart))
         },
     )
 
@@ -85,8 +98,17 @@ class CartStore(
 
 private fun Cart.toState(): CartState = CartState(
     lines = lines.map {
-        CartLineState(it.snapshot.id, it.snapshot.title, it.snapshot.price, it.quantity, it.lineTotal)
+        CartLineState(
+            productId = it.snapshot.id,
+            variantId = it.snapshot.variantId,
+            title = it.snapshot.title,
+            variantLabel = it.snapshot.variantLabel,
+            quantity = it.quantity,
+            lineTotal = it.lineTotal,
+            imageKey = it.snapshot.imageKey,
+        )
     },
     total = total(),
+    itemCount = itemCount,
     phase = if (lines.isEmpty()) ScreenPhase.Empty else ScreenPhase.Content,
 )
