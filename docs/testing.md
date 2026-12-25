@@ -15,4 +15,6 @@ The strategy, including what each module must test, is [testing strategy](refere
 | Migration 1 and the other repositories | No automated tests |
 | Wishlist, orders, and profile stores | No automated tests |
 | Android and iOS screens | No automated tests. Checked by hand |
-| CI | `.github/workflows/ci.yml` runs shared tests and builds both apps |
+| CI | Off by the owner's choice since 2026-12-25. `.github/workflows/ci.yml` stays in the repository, and `gh workflow enable CI` turns it on |
+
+Before a merge, run `./gradlew allTests testAndroidHostTest :androidApp:assembleDebug` and build the `iosApp` scheme in Xcode.

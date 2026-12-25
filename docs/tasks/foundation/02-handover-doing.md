@@ -42,7 +42,7 @@ No Gradle module and no third-party library was added.
 
 ## Git status
 
-Branch `feature/native-ui-and-variants`, one commit on top of `81e24d1`. It is not pushed. `main` is unchanged.
+Branch `feature/native-ui-and-variants`, pushed and open as [pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1). `main` is unchanged at `81e24d1`.
 
 ## Tests and builds
 
@@ -55,7 +55,9 @@ Manual checks on the iPhone 17 iOS 26.5 simulator and an Android API 36.1 emulat
 
 Variants on both platforms: choosing each option, a sold-out combination, two variants of one product as separate cart lines, checkout, and the order. A link to a variant selects it on iOS, and reopening a cart line selects its variant on Android. Installs with schema 2 data upgraded and kept their cart on both platforms.
 
-Not run: SwiftLint, Detekt, Ktlint, coverage, UI tests (none exist), a Release build, a physical device, iPad or tablet layouts, iOS 16, TalkBack or VoiceOver, right-to-left layout, the migration from schema 1 on Android, and GitHub Actions on these changes.
+Not run: SwiftLint, Detekt, Ktlint, coverage, UI tests (none exist), a Release build, a physical device, iPad or tablet layouts, iOS 16, TalkBack or VoiceOver, right-to-left layout, the migration from schema 1 on Android.
+
+GitHub Actions ran once on the pull request. The Android job passed. The iOS job never started, because GitHub had no free macOS runner. CI is now disabled by the owner's choice.
 
 ## Known issues
 
@@ -73,7 +75,7 @@ Not run: SwiftLint, Detekt, Ktlint, coverage, UI tests (none exist), a Release b
 
 ## Remaining
 
-Owner review, then push and open a pull request. After that, the known issues above in the order the owner chooses.
+Owner review and merge. After that, the known issues above in the order the owner chooses.
 
 ## Next starting point
 
