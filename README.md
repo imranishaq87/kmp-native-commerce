@@ -243,7 +243,6 @@ There are no automated UI tests yet, and screens were checked by hand. GitHub Ac
 - No real accounts, payments, or server-side orders.
 - An expired session is noticed at the next start, not while the app is open.
 - Sizes are chosen per cart line, but the wishlist saves the product without them.
-- On iOS, text can be cut short when a field is left within milliseconds of very fast input. It was seen only with automated typing.
 - Only `kmpcommerce://` links work. `https://` links are parsed but not registered with either system.
 - English only. Tablets, physical devices, iOS 16, and screen readers have not been tested.
 - The demo store belongs to Shopify and can change or stop.

@@ -25,6 +25,7 @@ Fixed and retested in the running apps:
 - iOS cart controls firing together, and iOS checkout dying after a tab change
 - Checkout left on the Cart stack after an order
 - Delivery address not saved with the order
+- iOS text saved without its last letters after very fast input, in every form and in search. The fields sent edits from `onChange`, which SwiftUI can skip within one frame, and took back older store values when they lost focus
 
 Fixed, covered by compilation and unit tests only where noted:
 
@@ -57,7 +58,7 @@ No Gradle module was added. Coil is the only new library.
 
 ## Git status
 
-[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`. [Pull request 4](https://github.com/imranishaq87/kmp-native-commerce/pull/4) and [pull request 5](https://github.com/imranishaq87/kmp-native-commerce/pull/5), with R8, are merged. `main` is at `3c952b8`. The public release work is on the branch `docs/public-release`, in a pull request that waits for the owner.
+[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`. [Pull request 4](https://github.com/imranishaq87/kmp-native-commerce/pull/4) and [pull request 5](https://github.com/imranishaq87/kmp-native-commerce/pull/5), with R8, are merged. The public release work is merged through [pull request 6](https://github.com/imranishaq87/kmp-native-commerce/pull/6), and `main` is at `b5ebe71`. The iOS text fix is on the branch `fix/ios-shortened-text`, in its own pull request.
 
 ## Tests and builds
 
@@ -67,6 +68,8 @@ No Gradle module was added. Coil is the only new library.
 | `xcodebuild` with the CI arguments | Succeeded |
 | `./gradlew :androidApp:assembleRelease` | BUILD SUCCESSFUL. 2.1 MB with R8, 12.3 MB without. Unsigned |
 | `xcodebuild -configuration Release`, simulator and iPhone | Succeeded. The iPhone build was not signed or run |
+
+The iOS text fix was tested on 2026-12-29 on the iPhone 17 simulator, with a temporary test that typed one letter every 0 to 20 ms and then changed the field. That test is not in the repository. Before the fix 56 of 180 entries were saved wrong, and 7 of 15 searches. After it, none of 156 entries and none of 15 searches were. The same kind of test on the Android emulator found no wrong entry in 140, so Android is unchanged. The Gradle command and `xcodebuild` were run again after the fix, with the results above.
 
 On 2026-12-29 the offline fixture was run on iOS with a product link opened while signed out. The link opened after sign-in.
 
@@ -94,7 +97,6 @@ GitHub Actions ran once on the pull request. The Android job passed. The iOS job
 
 ## Known issues
 
-- On iOS, leaving a text field within milliseconds of very fast input can save shortened text. Automated typing did it twice on 2026-12-29: a name became `Demo S`, and an email lost its last letter although the field showed it. With a one-second pause it did not happen. `CommerceTextField.swift` probably takes back an older store value when it loses focus. Not fixed, and not tried on Android.
 - The iOS token store ignores a failed Keychain write. An unsigned simulator build signs in, but the login is gone after a restart.
 - `guard()` in `:core:navigation` has no caller. The shells switch on the session state.
 - Android's default backup is not turned off, so placed orders with their address can be part of a device backup.
