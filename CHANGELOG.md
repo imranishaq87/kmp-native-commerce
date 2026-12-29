@@ -2,9 +2,9 @@
 
 Notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.1.0](https://github.com/imranishaq87/kmp-native-commerce/releases/tag/v0.1.0) - 2026-12-29
 
-Prepared as `0.1.0`, the first public release. No version has been tagged yet. See the [release notes](docs/releases/0.1.0.md).
+The first public release. See the [release notes](docs/releases/0.1.0.md).
 
 ### Added
 

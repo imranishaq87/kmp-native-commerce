@@ -4,11 +4,11 @@
 
 The owner approved fixing the reproduced bugs and then rebuilding the UI on both platforms. The owner then asked for size and color options through cart, checkout, and orders. All of it is merged into `main` through [pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1). The owner then asked for a stock check in the cart and before an order is placed. That is merged through [pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2). The owner then chose a public demo API, because there is no server. That is merged through [pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3).
 
-The owner then asked to prepare the repository for a public release. That work is merged through [pull request 6](https://github.com/imranishaq87/kmp-native-commerce/pull/6). A fix for shortened text on iOS is on the branch `fix/ios-shortened-text`. Making the repository public waits for the owner's approval.
+The owner then asked to prepare the repository for a public release. That work is merged through [pull request 6](https://github.com/imranishaq87/kmp-native-commerce/pull/6). A fix for shortened text on iOS is merged through [pull request 7](https://github.com/imranishaq87/kmp-native-commerce/pull/7). The repository has been public since 2026-12-29.
 
 ## Active phase
 
-Public release preparation, waiting for the owner's review. After that, the next task is the owner's choice, from the known issues in the [handover](tasks/foundation/02-handover-doing.md). The owner chose to work without CI. The workflow is disabled on GitHub, so run the checks in [testing](testing.md) before a merge.
+None. The next task is the owner's choice, from the known issues in the [handover](tasks/foundation/02-handover-doing.md). The owner chose to work without CI. The workflow is disabled on GitHub, so run the checks in [testing](testing.md) before a merge.
 
 ## Open questions
 

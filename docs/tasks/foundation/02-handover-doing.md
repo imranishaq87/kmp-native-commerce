@@ -58,7 +58,7 @@ No Gradle module was added. Coil is the only new library.
 
 ## Git status
 
-[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`. [Pull request 4](https://github.com/imranishaq87/kmp-native-commerce/pull/4) and [pull request 5](https://github.com/imranishaq87/kmp-native-commerce/pull/5), with R8, are merged. The public release work is merged through [pull request 6](https://github.com/imranishaq87/kmp-native-commerce/pull/6), and `main` is at `b5ebe71`. The iOS text fix is on the branch `fix/ios-shortened-text`, in its own pull request.
+[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`. [Pull request 4](https://github.com/imranishaq87/kmp-native-commerce/pull/4) and [pull request 5](https://github.com/imranishaq87/kmp-native-commerce/pull/5), with R8, are merged. The public release work is merged through [pull request 6](https://github.com/imranishaq87/kmp-native-commerce/pull/6), and `main` is at `b5ebe71`. The iOS text fix is merged through [pull request 7](https://github.com/imranishaq87/kmp-native-commerce/pull/7) as `48bf882`.
 
 ## Tests and builds
 
@@ -116,10 +116,10 @@ GitHub Actions ran once on the pull request. The Android job passed. The iOS job
 
 ## Remaining
 
-Before the repository becomes public, the owner decides on the author email that the commit history shows, and on the visibility change itself. After that, private vulnerability reporting should be switched on, because `SECURITY.md` points to it.
+The owner approved publication, and the repository became public on 2026-12-29. Private vulnerability reporting is on. Release `0.1.0` is tagged as `v0.1.0`, without app files. CI is still off.
 
 The known issues above, in the order the owner chooses. Physical devices and a real Shopify store have not been tried. A store release still needs signing on both platforms.
 
 ## Next starting point
 
-For the release, review `README.md`, then the owner decisions above. For the code, open `feature/catalog/data/src/commonMain/kotlin/dev/imranishaq/commerce/feature/catalog/data/ShopCatalogApi.kt`, then read `ShopCatalogMapper.kt` beside it and `OrderApi.kt` in `:feature:checkout:data`.
+Open `feature/catalog/data/src/commonMain/kotlin/dev/imranishaq/commerce/feature/catalog/data/ShopCatalogApi.kt`, then read `ShopCatalogMapper.kt` beside it and `OrderApi.kt` in `:feature:checkout:data`.
