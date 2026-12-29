@@ -22,6 +22,10 @@ Prepared as `0.1.0`, the first public release. No version has been tagged yet. S
 - Public documentation, screenshots, and contribution files
 - Apache License 2.0
 
+### Fixed
+
+- iOS text fields and search could lose the last letters after very fast input
+
 ### Known issues
 
 - See [known limitations](README.md#known-limitations).
