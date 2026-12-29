@@ -4,7 +4,7 @@
 
 The owner approved fixing the reproduced bugs and then rebuilding the UI on both platforms. The owner then asked for size and color options through cart, checkout, and orders. All of it is merged into `main` through [pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1). The owner then asked for a stock check in the cart and before an order is placed. That is merged through [pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2). The owner then chose a public demo API, because there is no server. That is merged through [pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3).
 
-The owner then asked to prepare the repository for a public release. That work is documentation, screenshots, and GitHub files on the branch `docs/public-release`. Making the repository public waits for the owner's approval.
+The owner then asked to prepare the repository for a public release. That work is merged through [pull request 6](https://github.com/imranishaq87/kmp-native-commerce/pull/6). A fix for shortened text on iOS is on the branch `fix/ios-shortened-text`. Making the repository public waits for the owner's approval.
 
 ## Active phase
 

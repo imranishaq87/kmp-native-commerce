@@ -34,14 +34,24 @@ struct CatalogHomeView: View {
         .background(.pageBackground)
         .navigationTitle("Find something good")
         .searchable(
-            text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search products"
+            text: searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search products"
         )
         .autocorrectionDisabled()
-        .onChange(of: query) { model.send(CatalogIntentQueryChanged(value: $0)) }
         .refreshable { [weak model] in await model?.refresh() }
         .onAppear { model.send(CatalogIntentAppear.shared) }
         .onReceive(model.effects) { effect in
             if let open = effect as? CatalogEffectOpenProduct { onProduct(idText(open.id)) }
+        }
+    }
+
+    /// Sends each edit from the setter. `onChange(of: query)` can skip edits made within one frame.
+    private var searchText: Binding<String> {
+        Binding {
+            query
+        } set: { next in
+            guard next != query else { return }
+            query = next
+            model.send(CatalogIntentQueryChanged(value: next))
         }
     }
 

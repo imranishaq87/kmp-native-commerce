@@ -83,7 +83,7 @@ Both platforms implement the same states for: button (`primary`, `secondary`, `t
 | Empty and error views, error-code text | `Messages.kt` | `Messages.swift` |
 | Section card, bottom action bar, summary row, skeleton | `Layout.kt` | `Controls.swift`, `CommerceTheme.swift`, `Messages.swift` |
 
-A text field owns its text while it has focus and sends each change to the store. It adopts the store's value only when it is not focused. Stores apply intents on another thread, so a field bound directly to store state loses characters. A field error shows after the field loses focus.
+A text field owns its text while it has focus and sends each change to the store. It adopts the store's value only when it is not focused. On iOS it also ignores late echoes of its own edits, and sends edits from the binding's setter, because `onChange` can skip edits made within one frame. Stores apply intents on another thread, so a field bound directly to store state loses characters. A field error shows after the field loses focus.
 
 Every iOS button sets an explicit style. A default-style button in a `List` row fires for a tap anywhere in that row.
 
