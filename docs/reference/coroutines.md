@@ -1,6 +1,6 @@
 # Coroutines
 
-Project rules for every module once code exists. The store-specific cases are in [MVI concurrency](mvi-concurrency.md).
+Project rules for every module. `DispatcherProvider` below is a planned interface and does not exist yet; `MviStore` takes a dispatcher instead. The store-specific cases are in [MVI concurrency](mvi-concurrency.md).
 
 ## Structured concurrency
 

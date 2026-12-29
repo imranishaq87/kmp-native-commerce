@@ -2,7 +2,7 @@
 
 KMP Native Commerce is a sample commerce app by Muhammad Imran Ishaq. It runs on Android and iPhone. Kotlin holds the shared rules. Each platform draws its own screens.
 
-The store talks to a mock API fixture inside the app. That fixture does not authenticate a real person or take a real payment.
+Products come from an online demo store. Sign-in and payment are fixtures inside the app, so no real person is authenticated and no payment is taken.
 
 ## Sign in
 

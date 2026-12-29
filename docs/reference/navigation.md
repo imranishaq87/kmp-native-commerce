@@ -37,7 +37,7 @@ The host `commerce.imranishaq.dev` is provisional with [ADR 0014](../decisions/0
 
 A route is either `Public` or `RequiresSession`. Public routes are login, signup, and the legal screens. Everything in the tab shell requires a session.
 
-The guard is a function of `(route, SessionState) -> Decision`:
+`guard()` is a function of `(route, SessionState) -> Decision`. It is tested, but **the shells do not call it today**. They switch on the session state, which gives the same result, because the tabs exist only while the session is authenticated.
 
 | Session | Protected route | Decision |
 |---|---|---|
@@ -57,4 +57,4 @@ The platform saves the selected tab and each stack. See [MVI concurrency](mvi-co
 
 ## Tests
 
-Parser and guard tests run on the JVM in phase 5. Android navigation tests check tab isolation, back from a details screen, logout clearing stacks, and a product deep link. iOS tests cover the same behaviors through the Swift shell once that shell exists.
+Parser, guard, and pending-route tests are in `:core:navigation`. There are no automated tests of the Android or iOS shells yet.

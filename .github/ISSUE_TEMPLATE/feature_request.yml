@@ -1,0 +1,26 @@
+name: Suggestion
+description: An improvement to the app, the architecture, or the docs
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What do you suggest?
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: What would it touch?
+      options:
+        - label: Shared Kotlin
+        - label: Android
+        - label: iOS
+        - label: Documentation
+        - label: It needs a new library or module
