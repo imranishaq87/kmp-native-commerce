@@ -2,7 +2,7 @@
 
 Shared MVI is a store plus a pure reducer. Android and iOS both call `dispatch` and read one `StateFlow`. Neither platform runs business work from the view.
 
-The contract below is the behavior `:core:mvi` must implement in [phase 3](../tasks/roadmap/03-mvi-core-todo.md). After that module exists, its KDoc is the API reference and this page remains the behavioral spec.
+`:core:mvi` implements the contract below. Its KDoc is the API reference, and this page describes the behavior.
 
 ## Loop
 

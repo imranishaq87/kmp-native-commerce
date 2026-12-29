@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/imranishaq87/kmp-native-commerce/security
+    about: Please report security problems privately.
+  - name: Build guide
+    url: https://github.com/imranishaq87/kmp-native-commerce/blob/main/docs/development.md
+    about: Setup steps and fixes for common build problems.

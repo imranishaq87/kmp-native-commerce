@@ -20,7 +20,7 @@ There is no `GlobalScope` in production or test code.
 | Android collection | Main, via lifecycle-aware collection |
 | iOS collection | Main, via the Swift bridge |
 
-`DispatcherProvider` is constructor-injected. Tests pass a test scheduler. Production code does not call `runBlocking`.
+`MviStore` takes its dispatcher as a constructor argument. Tests pass a test scheduler. Production code does not call `runBlocking`.
 
 `CancellationException` is rethrown. It is not mapped to `Failed`.
 
@@ -39,6 +39,8 @@ Read-modify-write on cart lines is guarded by the same store mutex around the re
 Command coroutines catch failure and dispatch `*Failed`. They catch cancellation, rethrow `CancellationException`, and dispatch `*Cancelled` only when the screen must leave `Loading` without showing an error. If the store is already closing, they do not dispatch.
 
 ## Restoration
+
+> The `Saved` type described here is a design. No screen has one yet. Tabs and back stacks are restored on Android by Navigation Compose, and the checkout draft is kept in memory.
 
 Restored values are navigation and in-progress form text. They are not the token, not the card number, and not a blob of the whole store.
 

@@ -1,6 +1,6 @@
 # Module inventory
 
-This is the target inventory. A module is created by the roadmap task that first needs it. Empty modules are not added in advance.
+Every module listed here exists. A new one is added only by a task that needs it.
 
 A Gradle module exists when another module must compile against its public API, when a dependency direction must be unenforceable inside a larger module, or when the code is shared infrastructure. Screens that share one aggregate stay in one bounded context. The reason for each module is in [module justification](module-justification.md). Layer ownership is in [feature layers](feature-layers.md).
 
@@ -31,7 +31,6 @@ Home is the catalog tab root. Product details is a catalog route. A later `:feat
 | `:core:database` | SQLDelight driver and schema. After [ADR 0010](../decisions/0010-sqldelight.md) |
 | `:core:security` | `SecureTokenStore` and session-expiry policy |
 | `:core:designsystem` | Semantic tokens. No widgets |
-| `:core:testing` | Fakes and fixtures. Test classpath only |
 | `:bootstrap` | Composition root. Public API is in [bootstrap](bootstrap.md) |
 
 ## Feature layers
@@ -46,8 +45,6 @@ For `auth`, `catalog`, `cart`, `wishlist`, `checkout`, `orders`, and `profile`:
 | `:feature:<name>:data` | DI registration only | DTOs, mappers, API, repository |
 | `:feature:<name>:presenter` | `Store`, state, intents, effects | Reducer and executor |
 
-`:core:testing` is never an `implementation` dependency of a production module.
-
 ## Android
 
 | Module | Responsibility |
@@ -59,11 +56,11 @@ For `auth`, `catalog`, `cart`, `wishlist`, `checkout`, `orders`, and `profile`:
 
 ## iOS
 
-`iosApp` is an Xcode project. Swift package boundaries match the Android UI modules: `DesignSystem`, `Navigation`, and one package per feature UI. They are not Gradle modules. The shared framework is the `:bootstrap` binary.
+`iosApp` is an Xcode project with one target. Its folders match the Android UI modules: `DesignSystem`, `Navigation`, and one folder per feature. They are not Gradle modules or Swift packages. The shared framework is the `:bootstrap` binary.
 
 ## Public surface
 
-`:model` types are public. `:api` exposes interfaces. `:domain` exposes use cases. `:data` exposes only its registration function. `:presenter` exposes the store and the contract types. Android feature modules expose their navigation-graph registration and screen entry. iOS feature packages expose their root view.
+`:model` types are public. `:api` exposes interfaces. `:domain` exposes use cases. `:data` exposes only its registration function. `:presenter` exposes the store and the contract types. Android feature modules expose their navigation-graph registration and screen entry. iOS feature folders hold their root view.
 
 Cross-feature work goes through the app shell. Catalog emits an effect carrying a product snapshot. The shell dispatches a cart intent with that snapshot. Cart defines `CartProductSnapshot` in `:feature:cart:model` and does not import catalog.
 

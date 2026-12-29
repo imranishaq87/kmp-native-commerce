@@ -12,13 +12,13 @@ Client security raises the cost of casual extraction and keeps secrets out of th
 
 Android `actual` encrypts the blob with a key that never leaves the Android Keystore, and stores the ciphertext in app-private storage. iOS `actual` writes the token to the Keychain as a generic password, `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
 
-Callers in feature `:data` depend on the interface. Tests use an in-memory fake. An instrumented test, added with the auth slice, checks that the persisted Android blob is not the raw token string. The iOS test checks that the value is present in the Keychain item and absent from `UserDefaults`.
+Callers in feature `:data` depend on the interface. Tests use an in-memory fake. Neither platform implementation has an automated test yet. The [testing strategy](testing-strategy.md) describes the ones planned.
 
 A third-party wrapper is not selected. Adding one requires a new ADR.
 
 ## Session
 
-`SessionState` is `Restoring`, `Anonymous`, `Authenticated(expiresAt)`, or `Expired`. The shell shows a loading state while the value is `Restoring`. The domain clock comparison uses the stored expiry. A 401 from the API maps to `Expired` and clears the store. Expiry is a client hint. A future server can revoke a token earlier.
+`SessionState` is `Restoring`, `Anonymous`, `Authenticated(expiresAt)`, or `Expired`. The shell shows a loading state while the value is `Restoring`. The domain clock comparison uses the stored expiry. `SessionController.expire()` clears the store for a 401, but nothing calls it yet, because no server issues one. Expiry is a client hint. A future server can revoke a token earlier.
 
 Logout and expiry both call `clear()` and drop the signed-in stacks. The unfinished checkout form holds an address, so it is kept in memory only. `:bootstrap` forgets it whenever the session is not `Authenticated`, and a placed order forgets it too. Cart and wishlist stay on the device for the same shopper. A later login with a different email clears the cart, wishlist, and local orders so the next shopper does not see the previous shopper's lists or history.
 
@@ -30,6 +30,8 @@ Logout and expiry both call `clear()` and drop the signed-in stacks. The unfinis
 - The mock access token format is `mock.access.<scenario>`, defined in [mock API](mock-api.md), so a leak is obvious and is not a real credential.
 - Inputs are validated in the domain layer before they are stored or sent.
 - Certificate pinning is out of scope until a real host exists. Pinning a mock host would pretend there is a production channel.
+
+Orders, with the delivery address, are saved in the app's database. It is private to the app but not encrypted, and Android's default device backup is not turned off, so it can be part of a backup.
 
 The store API receives search words, product ids, and quantities. It receives no name, email, address, or password.
 

@@ -1,8 +1,13 @@
 # Documentation index
 
-Human-facing map of this repository. Agents follow [AGENTS.md](../AGENTS.md).
+Start with the [project README](../README.md). Then read, in this order:
 
-The layout matches the documentation standard used for this project: reference docs, decision records, and a task tracker. Requested areas map as follows.
+1. [Architecture](architecture.md), with diagrams of every main flow
+2. [Build and development guide](development.md)
+3. [Testing](testing.md)
+4. [Screenshots](screenshots.md)
+
+The reference pages hold the detailed rules, and some describe plans. A page says so where something is not built yet. Coding agents follow [AGENTS.md](../AGENTS.md).
 
 | Area | Location |
 |---|---|
@@ -13,6 +18,9 @@ The layout matches the documentation standard used for this project: reference d
 | Tasks | [tasks.md](tasks.md) |
 | Handover | [02-handover-doing.md](tasks/foundation/02-handover-doing.md) |
 | User guide | [user-guide.md](reference/user-guide.md) |
+| Releases | [changelog](../CHANGELOG.md), [0.1.0 notes](releases/0.1.0.md) |
+| License | [Apache-2.0](../LICENSE), [notice](../NOTICE) |
+| Licenses of others | [third-party.md](third-party.md) |
 
 ## Reference
 
