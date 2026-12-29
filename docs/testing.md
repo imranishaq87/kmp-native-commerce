@@ -20,7 +20,7 @@ The strategy, including what each module must test, is [testing strategy](refere
 
 ## Last full run
 
-On 2026-12-29, from a fresh clone of `3c952b8` without `local.properties`, on macOS with JDK 21 and Xcode 26.5:
+On 2026-12-29, from a fresh clone of `f5829dd` without `local.properties`, on macOS with JDK 21 and Xcode 26.5:
 
 | Command | Result |
 |---|---|

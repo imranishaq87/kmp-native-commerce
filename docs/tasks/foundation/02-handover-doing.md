@@ -58,7 +58,7 @@ No Gradle module was added. Coil is the only new library.
 
 ## Git status
 
-[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`. [Pull request 4](https://github.com/imranishaq87/kmp-native-commerce/pull/4) and [pull request 5](https://github.com/imranishaq87/kmp-native-commerce/pull/5), with R8, are merged. The public release work is merged through [pull request 6](https://github.com/imranishaq87/kmp-native-commerce/pull/6), and `main` is at `b5ebe71`. The iOS text fix is merged through [pull request 7](https://github.com/imranishaq87/kmp-native-commerce/pull/7) as `48bf882`.
+[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `1da518c`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `5540a67`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `6b5b5c1`. [Pull request 4](https://github.com/imranishaq87/kmp-native-commerce/pull/4) and [pull request 5](https://github.com/imranishaq87/kmp-native-commerce/pull/5), with R8, are merged. The public release work is merged through [pull request 6](https://github.com/imranishaq87/kmp-native-commerce/pull/6), and `main` is at `9d4d543`. The iOS text fix is merged through [pull request 7](https://github.com/imranishaq87/kmp-native-commerce/pull/7) as `725ba02`.
 
 ## Tests and builds
 
@@ -73,7 +73,7 @@ The iOS text fix was tested on 2026-12-29 on the iPhone 17 simulator, with a tem
 
 On 2026-12-29 the offline fixture was run on iOS with a product link opened while signed out. The link opened after sign-in.
 
-The results above were repeated on 2026-12-29 in a fresh clone of `3c952b8`, except the Release builds for iOS. All links, image paths, and diagrams in the docs were checked then as well.
+The results above were repeated on 2026-12-29 in a fresh clone of `f5829dd`, except the Release builds for iOS. All links, image paths, and diagrams in the docs were checked then as well.
 
 Manual checks on the iPhone 17 iOS 26.5 simulator and an Android API 36.1 emulator: sign in, search, wishlist, cart, checkout, order, order link, cart link, product link (warm, cold, and held through login), logout, and dark mode. Android also: category filter, scrolling to the last page, field errors, 1.6 text scale, and rotation during checkout. The migration ran on an iOS install that held a version 1 cart, and the cart survived.
 
