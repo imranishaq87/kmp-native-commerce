@@ -1,6 +1,6 @@
 # Dependency graph
 
-Gradle project dependencies are the enforcement mechanism. `internal` visibility is the second line. Detekt import rules, added with the quality task, are the third.
+Gradle project dependencies are the enforcement mechanism. `internal` visibility is the second line. Detekt import rules are planned as the third.
 
 ## Allowed direction
 
@@ -69,7 +69,6 @@ Catalog, cart, wishlist, checkout, orders, and profile repeat this shape. They d
 - Platform UI depends on that feature's `:presenter`, `:android:designsystem`, and `:core:navigation`.
 - `:bootstrap` is the production module that depends on `:data`.
 - `:androidApp` calls `bootstrap.start()` and hosts the navigation shell.
-- `:core:testing` appears only in test configurations.
 
 ## Configurations
 

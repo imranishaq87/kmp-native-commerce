@@ -69,7 +69,7 @@ Icon sizes are 16, 20, and 24. Interactive controls use a minimum 48 by 48 point
 
 Image ratios: product tile 1:1, product hero 4:5, banner 16:9. The layout requests the ratio. The image loader resolves the pixel size from the laid-out view.
 
-Product images, Android icons, and the app icons are bundled. `tools/generate_artwork.py` writes them for both platforms. A product carries an `imageKey` such as `chair_sage`, which maps to the asset `product_chair_sage`. An unknown key shows a neutral placeholder. iOS uses SF Symbols for icons. Loading remote images needs an image library, and that needs an accepted ADR first.
+Product images, Android icons, and the app icons are bundled. `tools/generate_artwork.py` writes them for both platforms. A product carries an `imageKey` such as `chair_sage`, which maps to the asset `product_chair_sage`. An unknown key shows a neutral placeholder. iOS uses SF Symbols for icons. Store photos arrive as web addresses. Android loads them with Coil ([ADR 0017](../decisions/0017-coil.md)), and iOS with a small loader over `URLSession`.
 
 ## Components
 

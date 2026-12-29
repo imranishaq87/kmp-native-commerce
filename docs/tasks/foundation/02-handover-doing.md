@@ -1,10 +1,12 @@
 # 02. Session handover
 
-**Date:** 2026-12-25
+**Date:** 2026-12-29
 **Status:** doing
 **Parent:** foundation
 
 ## Completed
+
+The repository is prepared for a public release, without changing app code. The README is rewritten, and the architecture page has diagrams of each main flow. New: a [build guide](../../development.md), [screenshots](../../screenshots.md) from both running apps, [third-party notices](../../third-party.md), a changelog, draft [release notes](../../releases/0.1.0.md), and the contribution, security, issue, and pull request files. The owner chose the Apache License 2.0 on 2026-12-29, and `LICENSE` and `NOTICE` are added. Statements in the reference pages that did not match the code were corrected. The earlier work follows.
 
 The bugs reproduced in the audit are fixed, and the UI is rebuilt natively on Android and iOS. Products now have size and color options, which carry through the cart, checkout, and orders. That work is merged.
 
@@ -55,7 +57,7 @@ No Gradle module was added. Coil is the only new library.
 
 ## Git status
 
-[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`. R8 on Android and the Release checks are on the branch `feature/android-r8`.
+[Pull request 1](https://github.com/imranishaq87/kmp-native-commerce/pull/1) is merged into `main` as `512761d`. [Pull request 2](https://github.com/imranishaq87/kmp-native-commerce/pull/2) is merged as `847e251`. [Pull request 3](https://github.com/imranishaq87/kmp-native-commerce/pull/3) is merged as `a01ed79`. [Pull request 4](https://github.com/imranishaq87/kmp-native-commerce/pull/4) and [pull request 5](https://github.com/imranishaq87/kmp-native-commerce/pull/5), with R8, are merged. `main` is at `3c952b8`. The public release work is on the branch `docs/public-release`, in a pull request that waits for the owner.
 
 ## Tests and builds
 
@@ -65,6 +67,10 @@ No Gradle module was added. Coil is the only new library.
 | `xcodebuild` with the CI arguments | Succeeded |
 | `./gradlew :androidApp:assembleRelease` | BUILD SUCCESSFUL. 2.1 MB with R8, 12.3 MB without. Unsigned |
 | `xcodebuild -configuration Release`, simulator and iPhone | Succeeded. The iPhone build was not signed or run |
+
+On 2026-12-29 the offline fixture was run on iOS with a product link opened while signed out. The link opened after sign-in.
+
+The results above were repeated on 2026-12-29 in a fresh clone of `3c952b8`, except the Release builds for iOS. All links, image paths, and diagrams in the docs were checked then as well.
 
 Manual checks on the iPhone 17 iOS 26.5 simulator and an Android API 36.1 emulator: sign in, search, wishlist, cart, checkout, order, order link, cart link, product link (warm, cold, and held through login), logout, and dark mode. Android also: category filter, scrolling to the last page, field errors, 1.6 text scale, and rotation during checkout. The migration ran on an iOS install that held a version 1 cart, and the cart survived.
 
@@ -88,6 +94,10 @@ GitHub Actions ran once on the pull request. The Android job passed. The iOS job
 
 ## Known issues
 
+- On iOS, leaving a text field within milliseconds of very fast input can save shortened text. Automated typing did it twice on 2026-12-29: a name became `Demo S`, and an email lost its last letter although the field showed it. With a one-second pause it did not happen. `CommerceTextField.swift` probably takes back an older store value when it loses focus. Not fixed, and not tried on Android.
+- The iOS token store ignores a failed Keychain write. An unsigned simulator build signs in, but the login is gone after a restart.
+- `guard()` in `:core:navigation` has no caller. The shells switch on the session state.
+- Android's default backup is not turned off, so placed orders with their address can be part of a device backup.
 - The wishlist saves the product, not the chosen variant.
 - The demo store belongs to Shopify and can change or stop. `storeFixture` switches to offline data.
 - A cart line or wishlist item saved from the old fixture cannot be opened. The cart shows the line as out of stock, and adding an item in Canadian dollars removes it.
@@ -104,8 +114,10 @@ GitHub Actions ran once on the pull request. The Android job passed. The iOS job
 
 ## Remaining
 
+Before the repository becomes public, the owner decides on the author email that the commit history shows, and on the visibility change itself. After that, private vulnerability reporting should be switched on, because `SECURITY.md` points to it.
+
 The known issues above, in the order the owner chooses. Physical devices and a real Shopify store have not been tried. A store release still needs signing on both platforms.
 
 ## Next starting point
 
-Open `feature/catalog/data/src/commonMain/kotlin/dev/imranishaq/commerce/feature/catalog/data/ShopCatalogApi.kt`, then read `ShopCatalogMapper.kt` beside it and `OrderApi.kt` in `:feature:checkout:data`.
+For the release, review `README.md`, then the owner decisions above. For the code, open `feature/catalog/data/src/commonMain/kotlin/dev/imranishaq/commerce/feature/catalog/data/ShopCatalogApi.kt`, then read `ShopCatalogMapper.kt` beside it and `OrderApi.kt` in `:feature:checkout:data`.

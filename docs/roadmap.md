@@ -1,6 +1,6 @@
 # Roadmap
 
-Each phase is one task with its own acceptance criteria. A later phase starts only after the earlier task is approved and its file is removed from the tracker.
+Phases 0 to 10 are built. Phase 11 is partly done: the workflow exists but is switched off, and the other quality gates are not set up. The task files keep their original names and text as a record of the plan. The current state is in [tasks](tasks.md).
 
 | Phase | Task | Produces |
 |---|---|---|
@@ -17,6 +17,14 @@ Each phase is one task with its own acceptance criteria. A later phase starts on
 | 10 | [Profile and links](tasks/roadmap/10-profile-offline-links-todo.md) | Profile, deep links, offline catalog |
 | 11 | [CI](tasks/roadmap/11-ci-quality-gates-todo.md) | Automated quality gates |
 
-Library modules for Ktor, SQLDelight, and Koin wait until [ADR 0015](decisions/0015-ktor-client.md), [ADR 0010](decisions/0010-sqldelight.md), and [ADR 0011](decisions/0011-koin.md) are `Accepted`.
+## Ideas for later
 
-The first product slice that a person can use is phase 6, on top of phases 1–5. Catalog through profile follow one bounded context at a time.
+None of these is built. The order is the owner's choice.
+
+- Handle a session that expires while the app is open
+- Automated UI tests on both platforms
+- Tests for the wishlist, orders, and profile stores, and for the repositories
+- Accessibility review with TalkBack and VoiceOver
+- Tablet and iPad layouts
+- Signed release builds
+- A real server for accounts, orders, and payment

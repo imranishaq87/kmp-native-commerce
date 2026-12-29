@@ -1,6 +1,6 @@
 # Module justification
 
-A Gradle module is added when a compile-time boundary is required. The count of modules is a result of those boundaries. Phase 1 creates only the modules that phase lists. Feature modules are created by the phase that builds that context.
+A Gradle module is added when a compile-time boundary is required. The count of modules is a result of those boundaries. Every module below exists.
 
 ## When a module is justified
 
@@ -20,11 +20,10 @@ Do not create a module only because a screen has a name, or only to match the si
 | `:core:model` | Shared types must be usable by every feature without a feature depending on another feature. |
 | `:core:mvi` | The store contract is shared by every presenter and must not pull in a feature. |
 | `:core:navigation` | Route parsing and the session guard are shared by both shells and must stay free of UI widgets. |
-| `:core:network` | One HTTP configuration serves every feature `:data` module. Created only after [ADR 0015](../decisions/0015-ktor-client.md). |
-| `:core:database` | One driver and schema serve the features that cache. Created only after [ADR 0010](../decisions/0010-sqldelight.md). |
+| `:core:network` | One HTTP configuration serves every feature `:data` module. |
+| `:core:database` | One driver and schema serve the features that cache. |
 | `:core:security` | Token storage is shared and must not be reimplemented inside auth `:data` where other features could not depend on it without depending on auth. |
 | `:core:designsystem` | Tokens are shared by both native UIs and must not live in an Android-only module. |
-| `:core:testing` | Fakes are shared by tests and must stay off the production classpath. |
 | `:bootstrap` | One composition root keeps `:data` out of UI modules on both platforms. |
 
 ## Feature layers
@@ -62,7 +61,7 @@ If a future context truly has no types of its own, it uses `:core:model` and doe
 | `:android:feature:<name>` | That feature's Compose screens compile against its presenter and the design system, and not against another feature's UI. |
 | `:androidApp` | Manifest, application class, and the call to `bootstrap.start()`. |
 
-iOS uses the same boundaries as Swift packages or Xcode groups. They are not Gradle modules, because SwiftUI is not compiled by Gradle.
+iOS uses the same boundaries as folders in one Xcode target. They are not Gradle modules, because SwiftUI is not compiled by Gradle.
 
 ## Not separate modules
 

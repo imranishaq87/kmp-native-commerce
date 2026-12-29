@@ -1,0 +1,48 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [known issues](https://github.com/imranishaq87/kmp-native-commerce/blob/main/docs/tasks/foundation/02-handover-doing.md#known-issues) first. Do not report security problems here. See the [security policy](https://github.com/imranishaq87/kmp-native-commerce/blob/main/SECURITY.md).
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where does it happen?
+      options:
+        - Android
+        - iOS
+        - Both platforms
+        - Building the project
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat it
+      placeholder: |
+        1. Sign in
+        2. Open a product
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device, system version, and commit
+      placeholder: Pixel 8 emulator, Android 16, commit 3c952b8
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove personal details first.

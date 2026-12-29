@@ -1,6 +1,6 @@
 # Testing strategy
 
-No test has been run. This page defines what must exist before a slice is called done. The current inventory is [testing.md](../testing.md).
+This page is the target. Several of its tests do not exist yet, including every UI test. What exists today is listed in [testing](../testing.md).
 
 ## Shared JVM tests
 
