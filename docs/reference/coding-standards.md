@@ -15,7 +15,7 @@ These thresholds are the ones the Kotlin toolchain in this project's skill basel
 | Constructor parameters | 7 | Same rule, with room for a dispatcher provider plus the collaborators a store needs. |
 | Functions per class | 15 | Detekt `TooManyFunctions`. |
 
-Ktlint formats. Detekt enforces the table with `maxIssues: 0`. `allWarningsAsErrors` turns on in the CI task once the build is warning-clean, not on the first commit that creates the build.
+Reviewers check the table by hand today. Ktlint, Detekt with `maxIssues: 0`, and `allWarningsAsErrors` are planned and not set up.
 
 Names follow the [Android Kotlin style guide](https://developer.android.com/kotlin/style-guide): `PascalCase` types, `camelCase` functions, `SCREAMING_SNAKE` constants only for real constants. Packages match directories. Package root is the namespace in [ADR 0014](../decisions/0014-application-identity.md).
 
