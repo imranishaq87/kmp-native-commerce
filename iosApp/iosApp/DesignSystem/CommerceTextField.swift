@@ -27,8 +27,9 @@ enum FieldKind {
     }
 }
 
-/// The field owns its text while it has focus. The store applies intents on another thread, so
-/// binding to its value directly could drop characters. Errors show after the field loses focus.
+/// The field owns the text being edited. The store applies intents on another thread, so its value
+/// can be a few keystrokes old. Those late echoes are recognized and never replace newer text.
+/// Errors show after the field loses focus.
 struct CommerceTextField: View {
     let title: LocalizedStringKey
     let value: String
@@ -37,6 +38,8 @@ struct CommerceTextField: View {
     let onChange: (String) -> Void
 
     @State private var text = ""
+    /// Edits the store has not returned yet, oldest first.
+    @State private var unconfirmed: [String] = []
     @State private var isRevealed = false
     @FocusState private var isFocused: Bool
 
@@ -66,15 +69,35 @@ struct CommerceTextField: View {
             }
         }
         .onAppear { text = value }
-        .onChange(of: value) { if !isFocused { text = $0 } }
-        .onChange(of: text) { if $0 != value { onChange($0) } }
+        .onChange(of: value, perform: receive)
+    }
+
+    /// Sends each edit from the setter. `onChange(of: text)` can skip edits made within one frame.
+    private var editedText: Binding<String> {
+        Binding {
+            text
+        } set: { next in
+            guard next != text else { return }
+            text = next
+            unconfirmed.append(next)
+            onChange(next)
+        }
+    }
+
+    private func receive(_ stored: String) {
+        if let echo = unconfirmed.firstIndex(of: stored) {
+            unconfirmed.removeSubrange(...echo)
+        } else if !isFocused {
+            unconfirmed = []
+            text = stored
+        }
     }
 
     @ViewBuilder private var input: some View {
         if kind.isSecure && !isRevealed {
-            SecureField("", text: $text)
+            SecureField("", text: editedText)
         } else {
-            TextField("", text: $text)
+            TextField("", text: editedText)
         }
     }
 
